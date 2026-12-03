@@ -1,0 +1,49 @@
+{
+  "name": "solpulsedata-mcp",
+  "version": "0.1.0",
+  "description": "MCP server: crypto support/resistance levels, dip scanner and BTC halving cycle for AI agents. Pay-per-call USDC via x402 (Base), with per-call and session spend caps.",
+  "main": "index.mjs",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "x402",
+    "crypto",
+    "solana",
+    "bitcoin",
+    "trading",
+    "technical-analysis",
+    "rsi",
+    "usdc",
+    "base",
+    "agent"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@x402/evm": "^2.33.0",
+    "@x402/fetch": "^2.33.0",
+    "viem": "^2.58.8",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "solpulsedata-mcp": "index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "homepage": "https://solpulsedata.duckdns.org",
+  "mcpName": "io.github.solpulsedata/solpulsedata-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/solpulsedata/solpulsedata-mcp.git"
+  }
+}

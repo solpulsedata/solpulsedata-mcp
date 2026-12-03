@@ -1,0 +1,207 @@
+#!/usr/bin/env node
+// solpulsedata-mcp: MCP server exposing SolPulseData crypto telemetry as agent tools.
+// Paid tools pay per call in USDC on Base via x402 v2 (no account, no API key).
+// Spending is capped per call and per session; the payee address is pinned.
+// MIT License.
+
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { wrapFetchWithPayment, x402Client, decodePaymentResponseHeader } from "@x402/fetch";
+import { registerExactEvmScheme } from "@x402/evm/exact/client";
+import { privateKeyToAccount } from "viem/accounts";
+import { z } from "zod";
+
+const VERSION = "0.1.0";
+const BASE_URL = (process.env.SOLPULSE_BASE_URL || "https://solpulsedata.duckdns.org").replace(/\/+$/, "");
+const NETWORK = "eip155:8453"; // Base mainnet
+const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
+const EXPECTED_PAY_TO = (process.env.SOLPULSE_EXPECTED_PAYTO || "0x6FB695D8B0d318686726681d39D8D7303BAC80f4").toLowerCase();
+const MAX_PER_CALL_USDC = Number(process.env.SOLPULSE_MAX_USDC_PER_CALL || "0.05");
+const SESSION_BUDGET_USDC = Number(process.env.SOLPULSE_SESSION_BUDGET_USDC || "1.00");
+const PRIVATE_KEY = (process.env.SOLPULSE_EVM_PRIVATE_KEY || "").trim();
+const SYMBOLS = ["SOL", "BTC", "ETH", "XRP", "DOGE", "LINK", "ADA"];
+const TIMEOUT_MS = 30000;
+
+const toAtomic = (usd) => BigInt(Math.round(usd * 1e6));
+const maxPerCallAtomic = toAtomic(MAX_PER_CALL_USDC);
+const budgetAtomic = toAtomic(SESSION_BUDGET_USDC);
+let committedAtomic = 0n; // amount authorized this session (signed payments)
+let paidCalls = 0;
+
+function fmtUsdc(atomic) {
+  return (Number(atomic) / 1e6).toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+}
+
+let paidFetch = null;
+let walletAddress = null;
+if (PRIVATE_KEY) {
+  const account = privateKeyToAccount(PRIVATE_KEY.startsWith("0x") ? PRIVATE_KEY : `0x${PRIVATE_KEY}`);
+  walletAddress = account.address;
+  const client = new x402Client();
+  registerExactEvmScheme(client, { signer: account });
+  // Only Base USDC, only to the pinned SolPulseData payee, never above the per-call cap.
+  client.registerPolicy((_version, reqs) =>
+    reqs.filter(
+      (r) =>
+        r.network === NETWORK &&
+        String(r.asset).toLowerCase() === BASE_USDC &&
+        String(r.payTo).toLowerCase() === EXPECTED_PAY_TO &&
+        BigInt(r.amount) <= maxPerCallAtomic,
+    ),
+  );
+  client.setSpendControls({ maxAmountPerPayment: `$${MAX_PER_CALL_USDC}` });
+  client.onBeforePaymentCreation(async ({ selectedRequirements }) => {
+    const amount = BigInt(selectedRequirements.amount);
+    if (committedAtomic + amount > budgetAtomic) {
+      return {
+        abort: true,
+        reason: `session budget reached: ${fmtUsdc(committedAtomic)} of ${SESSION_BUDGET_USDC} USDC used (raise SOLPULSE_SESSION_BUDGET_USDC to continue)`,
+      };
+    }
+    committedAtomic += amount;
+  });
+  paidFetch = wrapFetchWithPayment(fetch, client);
+}
+
+async function fetchWithTimeout(f, url) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    return await f(url, { headers: { "User-Agent": `solpulsedata-mcp/${VERSION}`, Accept: "application/json" }, signal: ctrl.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+function result(obj, isError = false) {
+  return { content: [{ type: "text", text: JSON.stringify(obj, null, 2) }], isError };
+}
+
+async function callPaid(path) {
+  const url = `${BASE_URL}${path}`;
+  if (!paidFetch) {
+    // No wallet configured: show the price and payment options without paying.
+    const res = await fetchWithTimeout(fetch, url);
+    let body = null;
+    try { body = await res.json(); } catch { /* ignore */ }
+    return result(
+      {
+        paid: false,
+        status: res.status,
+        message:
+          "This tool pays per call in USDC on Base via x402. Set SOLPULSE_EVM_PRIVATE_KEY to a funded Base wallet " +
+          "(USDC only; no ETH needed for gas) to enable it. Nothing was charged.",
+        payment_options: body && body.supported ? body.supported : body,
+      },
+      true,
+    );
+  }
+  let res;
+  try {
+    res = await fetchWithTimeout(paidFetch, url);
+  } catch (err) {
+    return result({ paid: false, error: String(err && err.message ? err.message : err) }, true);
+  }
+  let body = null;
+  const text = await res.text();
+  try { body = JSON.parse(text); } catch { body = text; }
+  if (!res.ok) {
+    return result({ paid: false, status: res.status, response: body }, true);
+  }
+  paidCalls += 1;
+  const receipt = {};
+  const header = res.headers.get("payment-response") || res.headers.get("x-payment-response");
+  if (header) {
+    try {
+      const s = decodePaymentResponseHeader(header);
+      Object.assign(receipt, { network: s.network, transaction: s.transaction, amount_usdc: s.amount ? fmtUsdc(BigInt(s.amount)) : undefined });
+    } catch { /* receipt is informational only */ }
+  }
+  return result({
+    data: body,
+    payment: { ...receipt, session_spent_usdc: fmtUsdc(committedAtomic), session_budget_usdc: SESSION_BUDGET_USDC, paid_calls: paidCalls },
+  });
+}
+
+const server = new McpServer({ name: "solpulsedata", version: VERSION });
+
+server.registerTool(
+  "get_crypto_levels",
+  {
+    title: "Crypto support/resistance levels ($0.01 USDC)",
+    description:
+      "Use before a spot buy or sell, or when sizing an entry, to check where SOL, BTC, ETH, XRP, DOGE, LINK or ADA trades " +
+      "against its 72-hour (72 x 1h candles) floor and ceiling, RSI-14 oversold/overbought, and SMA-200 trend. " +
+      "Returns symbol, price_usdc, floor, ceiling, distance_to_floor_pct, distance_to_ceiling_pct, rsi_14, sma_200, " +
+      "above_sma_200, dip_score (0-100, higher = deeper dip), warmup_complete, methodology, data_source, timestamp. " +
+      "SOL price is read from Raydium V4 vaults on-chain. Costs $0.01 USDC per call (x402, Base). Telemetry only, not advice.",
+    inputSchema: { symbol: z.enum(SYMBOLS).default("SOL").describe("Ticker: SOL, BTC, ETH, XRP, DOGE, LINK or ADA") },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async ({ symbol }) => callPaid(`/v1/levels?symbol=${encodeURIComponent(symbol || "SOL")}`),
+);
+
+server.registerTool(
+  "scan_crypto_dips",
+  {
+    title: "Scan tracked crypto assets for dips ($0.02 USDC)",
+    description:
+      "Use to find which of SOL, BTC, ETH, XRP, DOGE, LINK, ADA are currently inside a computed dip zone (near the 72h floor, " +
+      "low RSI-14), ranked by dip_score, in one call instead of seven. Returns count and results[] with the same fields as " +
+      "get_crypto_levels per asset. Costs $0.02 USDC per call (x402, Base). Telemetry only, not advice.",
+    inputSchema: { min_score: z.number().int().min(0).max(100).default(60).describe("Minimum dip_score 0-100 (default 60)") },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async ({ min_score }) => callPaid(`/v1/dipscan?min_score=${Number.isInteger(min_score) ? min_score : 60}`),
+);
+
+server.registerTool(
+  "get_btc_halving_cycle",
+  {
+    title: "Bitcoin halving cycle position ($0.02 USDC)",
+    description:
+      "Use when reasoning about where Bitcoin is in its 4-year halving cycle. Returns last_halving_block, next_halving_block, " +
+      "days_since_last_halving, estimated_days_to_next_halving, cycle_progress_pct (fixed 10-minute block-interval estimate " +
+      "anchored at block 840,000). Costs $0.02 USDC per call (x402, Base). Estimate only, not advice.",
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async () => callPaid("/v1/cycle"),
+);
+
+server.registerTool(
+  "get_service_info",
+  {
+    title: "SolPulseData service info and prices (free)",
+    description:
+      "Free. Returns the service catalog, prices, tracked symbols, data warmup status, and this MCP server's wallet and " +
+      "spending limits. Call this first to check prices and whether paid tools are enabled.",
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async () => {
+    let discovery = null;
+    try {
+      const res = await fetchWithTimeout(fetch, `${BASE_URL}/v1/discovery`);
+      discovery = await res.json();
+    } catch (err) {
+      discovery = { error: String(err && err.message ? err.message : err) };
+    }
+    return result({
+      mcp: {
+        version: VERSION,
+        base_url: BASE_URL,
+        paid_tools_enabled: Boolean(paidFetch),
+        wallet: walletAddress,
+        network: NETWORK,
+        pay_to: EXPECTED_PAY_TO,
+        max_usdc_per_call: MAX_PER_CALL_USDC,
+        session_budget_usdc: SESSION_BUDGET_USDC,
+        session_spent_usdc: fmtUsdc(committedAtomic),
+      },
+      discovery,
+    });
+  },
+);
+
+await server.connect(new StdioServerTransport());

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.solpulsedata/solpulsedata-mcp",
+  "description": "Crypto levels, dip scanner and BTC halving cycle for agents; pay-per-call USDC via x402",
+  "repository": {
+    "url": "https://github.com/solpulsedata/solpulsedata-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "solpulsedata-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "SOLPULSE_EVM_PRIVATE_KEY",
+          "description": "Private key of a dedicated Base wallet holding a little USDC; omit for free/preview mode",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "SOLPULSE_SESSION_BUDGET_USDC",
+          "description": "Max USDC spent per session (default 1.00)",
+          "isRequired": false
+        },
+        {
+          "name": "SOLPULSE_MAX_USDC_PER_CALL",
+          "description": "Max USDC per call (default 0.05)",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}
