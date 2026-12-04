@@ -44,6 +44,6 @@
   "mcpName": "io.github.solpulsedata/solpulsedata-mcp",
   "repository": {
     "type": "git",
-    "url": "https://github.com/solpulsedata/solpulsedata-mcp.git"
+    "url": "git+https://github.com/solpulsedata/solpulsedata-mcp.git"
   }
 }
