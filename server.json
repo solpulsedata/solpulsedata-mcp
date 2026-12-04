@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.solpulsedata/solpulsedata-mcp",
-  "description": "Crypto levels, dip scanner and BTC halving cycle for agents; pay-per-call USDC via x402",
+  "description": "Crypto movers, delta, levels, dip scan and BTC halving cycle; pay-per-call USDC via x402",
   "repository": {
     "url": "https://github.com/solpulsedata/solpulsedata-mcp",
     "source": "github"
