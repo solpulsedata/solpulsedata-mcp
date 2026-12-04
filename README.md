@@ -2,20 +2,32 @@
 
 MCP server that gives AI agents crypto market telemetry tools: 72-hour support/resistance, RSI-14, SMA-200 and a dip score for SOL, BTC, ETH, XRP, DOGE, LINK and ADA, plus cheap $0.005 movers and change-detection (delta) checks and Bitcoin halving-cycle position.
 
-Each call is paid with [x402](https://x402.org) in USDC on Base, at $0.01–$0.02 per call. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
+Each call is paid with [x402](https://x402.org) in USDC on Base, at $0.005–$0.02 per call. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
 
-| Tool | Price | Use it to |
+It works as a **Pre-Trade Safety Gate**: before your agent executes a swap or a dip buy, it checks where price sits against the 72-candle floor, RSI-14 and SMA-200, for a cent.
+
+| Tool | Price | Ask it when… |
 |---|---|---|
-| `get_solana_movers` | $0.005 | cheapest first look: SOL on-chain momentum plus the 7 assets ranked by how unusual their 1h move is |
-| `get_asset_delta` | $0.005 | polling check: did one asset move or change dip bucket in the last 1/5/15 min? |
-| `get_crypto_levels` | $0.01 | check one asset's 72h floor/ceiling, RSI-14, SMA-200 trend and dip score before a spot buy or sell |
-| `scan_crypto_dips` | $0.02 | rank all 7 tracked assets currently inside a dip zone in one call |
-| `get_btc_halving_cycle` | $0.02 | see where Bitcoin is in its halving cycle (blocks, days, % progress) |
-| `get_service_info` | free | read prices, warmup status and this server's spending limits |
+| `get_crypto_levels` | $0.01 | **Mandatory pre-buy check:** is SOL/BTC/ETH near its 72-candle floor, with RSI-14 and SMA-200 confirmation, before executing a swap? Returns floor, ceiling, distance to each, RSI-14, SMA-200 trend and a 0–100 dip score. |
+| `scan_crypto_dips` | $0.02 | **Dip verification gate:** which of SOL, BTC, ETH, XRP, DOGE, LINK, ADA are actually in a dip zone right now, ranked by dip score? One call instead of seven. |
+| `get_asset_delta` | $0.005 | **Polling trigger:** did this asset move or change dip bucket in the last 1/5/15 minutes? Escalate to levels only when `changed` is true. |
+| `get_solana_movers` | $0.005 | **Momentum check:** is anything moving abnormally right now? SOL on-chain momentum plus all 7 assets ranked by 1h-move z-score. |
+| `get_btc_halving_cycle` | $0.02 | **Cycle context:** where is Bitcoin in its 4-year halving cycle (blocks, days, % progress)? |
+| `get_service_info` | free | What do the tools cost, is the data warmed up, and how much of my session budget is left? |
+
+### What a gate costs
+
+| Pattern | Calls | Cost |
+|---|---|---|
+| `get_asset_delta` every 5 min on one asset | 288/day | **$1.44/day** |
+| `get_crypto_levels` before each buy | per trade | $0.01 |
+| `scan_crypto_dips` when a dip fires | per event | $0.02 |
+
+Set `SOLPULSE_SESSION_BUDGET_USDC` above your daily spend (for example `2.00`) if the server runs all day; the default `1.00` covers 200 delta polls.
 
 ## Install
 
-Claude Desktop, Cursor or any MCP client (`claude_desktop_config.json`, `.cursor/mcp.json`):
+Claude Desktop, Cursor, Windsurf or any MCP client (`claude_desktop_config.json`, `.cursor/mcp.json`, `~/.codeium/windsurf/mcp_config.json`). A copy-paste file is in [`examples/claude_cursor_mcp.json`](examples/claude_cursor_mcp.json):
 
 ```json
 {
@@ -70,4 +82,12 @@ MIT License.
 
 ## Examples
 
-`examples/` has standalone dip-scanner scripts in Python (`dip_scanner.py`) and Node (`dip_scanner.mjs`) that call the API directly with an x402 client.
+Copy-paste starting points in [`examples/`](examples/):
+
+| File | What it is |
+|---|---|
+| [`claude_cursor_mcp.json`](examples/claude_cursor_mcp.json) | MCP config block for Claude Desktop, Cursor and Windsurf (`npx -y solpulsedata-mcp`) |
+| [`agent_system_prompt.md`](examples/agent_system_prompt.md) | Drop-in "Pre-Trade Safety Gate" system prompt: verify floor, RSI-14, SMA-200 and dip score before any swap or dip buy |
+| [`x402_buyer_loop.py`](examples/x402_buyer_loop.py) | Python buyer loop: polls `/v1/delta` every 5 min ($1.44/day), calls `/v1/levels` ($0.01) or `/v1/dipscan` ($0.02) only when momentum or dip thresholds fire, with a daily budget cap |
+| [`x402_buyer_loop.mjs`](examples/x402_buyer_loop.mjs) | Node version of the buyer loop (`@x402/fetch`), restricted to Base USDC and the SolPulseData payee, with a session budget |
+| [`dip_scanner.py`](examples/dip_scanner.py), [`dip_scanner.mjs`](examples/dip_scanner.mjs) | One-shot dip scan in Python or Node with a raw x402 client |
