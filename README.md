@@ -1,11 +1,13 @@
 # solpulsedata-mcp
 
-MCP server that gives AI agents crypto market telemetry tools: 72-hour support/resistance, RSI-14, SMA-200 and a dip score for SOL, BTC, ETH, XRP, DOGE, LINK and ADA, plus Bitcoin halving-cycle position.
+MCP server that gives AI agents crypto market telemetry tools: 72-hour support/resistance, RSI-14, SMA-200 and a dip score for SOL, BTC, ETH, XRP, DOGE, LINK and ADA, plus cheap $0.005 movers and change-detection (delta) checks and Bitcoin halving-cycle position.
 
 Each call is paid with [x402](https://x402.org) in USDC on Base, at $0.01–$0.02 per call. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
 
 | Tool | Price | Use it to |
 |---|---|---|
+| `get_solana_movers` | $0.005 | cheapest first look: SOL on-chain momentum plus the 7 assets ranked by how unusual their 1h move is |
+| `get_asset_delta` | $0.005 | polling check: did one asset move or change dip bucket in the last 1/5/15 min? |
 | `get_crypto_levels` | $0.01 | check one asset's 72h floor/ceiling, RSI-14, SMA-200 trend and dip score before a spot buy or sell |
 | `scan_crypto_dips` | $0.02 | rank all 7 tracked assets currently inside a dip zone in one call |
 | `get_btc_halving_cycle` | $0.02 | see where Bitcoin is in its halving cycle (blocks, days, % progress) |

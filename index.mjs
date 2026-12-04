@@ -126,6 +126,43 @@ async function callPaid(path) {
 const server = new McpServer({ name: "solpulsedata", version: VERSION });
 
 server.registerTool(
+  "get_solana_movers",
+  {
+    title: "SOL momentum and unusual movers ($0.005 USDC)",
+    description:
+      "Cheapest broad check. Use first to see whether anything is moving: SOL on-chain momentum (Raydium V4 vault price) plus " +
+      "SOL, BTC, ETH, XRP, DOGE, LINK, ADA ranked by how unusual their live 1h move is (z-score vs 72 hourly returns). " +
+      "Snapshot at most 15 s old. Costs $0.005 USDC per call (x402, Base). Telemetry only, not advice.",
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async () => callPaid("/v1/solana-movers"),
+);
+
+server.registerTool(
+  "get_asset_delta",
+  {
+    title: "Did this asset change? Cheap polling check ($0.005 USDC)",
+    description:
+      "Use in a polling loop instead of re-pulling full levels: did one tracked asset move or change dip bucket since 1, 5 or " +
+      "15 minutes ago (or a Unix time within 7 days)? Returns changed, price_delta_pct, dip_bucket, trigger_reason and " +
+      "next_recommended_route (call get_crypto_levels only when changed is true). Costs $0.005 USDC per call (x402, Base). " +
+      "Telemetry only, not advice.",
+    inputSchema: {
+      symbol: z.enum(SYMBOLS).default("SOL").describe("Ticker: SOL, BTC, ETH, XRP, DOGE, LINK or ADA"),
+      window: z.enum(["1m", "5m", "15m"]).default("1m").describe("Look-back window (ignored when since is set)"),
+      since: z.number().int().min(0).optional().describe("Optional Unix timestamp (seconds) within the last 7 days; overrides window"),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async ({ symbol, window, since }) => {
+    const q = new URLSearchParams({ symbol: symbol || "SOL", window: window || "1m" });
+    if (Number.isInteger(since)) q.set("since", String(since));
+    return callPaid(`/v1/delta?${q}`);
+  },
+);
+
+server.registerTool(
   "get_crypto_levels",
   {
     title: "Crypto support/resistance levels ($0.01 USDC)",

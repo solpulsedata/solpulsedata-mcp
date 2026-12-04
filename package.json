@@ -1,7 +1,7 @@
 {
   "name": "solpulsedata-mcp",
   "version": "0.1.0",
-  "description": "MCP server: crypto support/resistance levels, dip scanner and BTC halving cycle for AI agents. Pay-per-call USDC via x402 (Base), with per-call and session spend caps.",
+  "description": "MCP server: crypto movers, change-detection delta, support/resistance levels, dip scanner and BTC halving cycle for AI agents. Pay-per-call USDC via x402 (Base), with per-call and session spend caps.",
   "main": "index.mjs",
   "scripts": {
     "start": "node index.mjs"
