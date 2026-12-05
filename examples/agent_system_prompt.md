@@ -21,8 +21,10 @@ Tools (x402, paid in USDC on Base, no API key):
 
 Routing:
 1. Monitoring / idle: call get_asset_delta (window "5m") at most once every 5 minutes per asset.
-   Do NOT call get_crypto_levels on a timer. Escalate only when delta.changed is true or
-   delta.dip_bucket is ELEVATED or EXTREME.
+   Do NOT call get_crypto_levels on a timer. Escalate to get_crypto_levels (delta.next_recommended_route)
+   only when delta.changed is true. changed already covers a dip-bucket change (trigger_reason
+   "dip_bucket_change"), so do NOT escalate just because dip_bucket stays ELEVATED or EXTREME between polls:
+   an unchanged bucket means nothing new happened.
 2. Before ANY buy or swap into an asset: call get_crypto_levels for that symbol. Then report:
    - floor check:  distance_to_floor_pct (how far price sits above the 72-candle floor)
    - momentum:     rsi_14 (< 30 oversold, > 70 overbought)
@@ -49,7 +51,8 @@ Routing:
 | Pattern | Calls | Cost |
 |---|---|---|
 | Delta poll, one asset, every 5 min | 288/day | **$1.44/day** |
+| Levels escalation when `changed` is true | per change | $0.01 |
 | Levels check before each buy | per trade | $0.01 |
 | Dip scan when a dip fires | per event | $0.02 |
 
-A full day of 5-minute monitoring plus ten gated trades costs about $1.54. With the MCP server, set `SOLPULSE_SESSION_BUDGET_USDC` above your expected daily spend (for example `2.00`); the default of `1.00` stops paid calls after about 16.7 hours (200 calls) of delta polling.
+$1.44/day is the polling floor; escalations add $0.01 only when `changed` is true. A full day of 5-minute monitoring plus ten gated trades costs about $1.54. (Escalating on every poll while the bucket merely stays ELEVATED or EXTREME would cost 288 × $0.015 = $4.32/day, which is why the routing rule above forbids it.) With the MCP server, set `SOLPULSE_SESSION_BUDGET_USDC` above your expected daily spend (for example `2.00`); the default of `1.00` stops paid calls after about 16.7 hours (200 calls) of delta polling.
