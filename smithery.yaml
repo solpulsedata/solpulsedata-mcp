@@ -1,0 +1,34 @@
+# Smithery configuration: https://smithery.ai/docs/config#smitheryyaml
+# Local stdio server, run with npx. All settings are optional: without a key only the free
+# get_service_info tool works; paid tools pay per call in Base USDC via x402.
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      solpulseEvmPrivateKey:
+        type: string
+        description: >-
+          Optional. Private key (0x...) of a DEDICATED, low-balance Base hot wallet holding a few USDC.
+          Without it only the free get_service_info tool works. Never use a main wallet.
+      maxUsdcPerCall:
+        type: string
+        default: "0.05"
+        description: Refuse any single payment above this many USDC.
+      sessionBudgetUsdc:
+        type: string
+        default: "1.00"
+        description: Stop paying once this session has spent this many USDC.
+  commandFunction: |-
+    (config) => ({
+      command: 'npx',
+      args: ['-y', 'solpulsedata-mcp'],
+      env: {
+        ...(config.solpulseEvmPrivateKey ? { SOLPULSE_EVM_PRIVATE_KEY: config.solpulseEvmPrivateKey } : {}),
+        SOLPULSE_MAX_USDC_PER_CALL: config.maxUsdcPerCall || '0.05',
+        SOLPULSE_SESSION_BUDGET_USDC: config.sessionBudgetUsdc || '1.00'
+      }
+    })
+  exampleConfig:
+    maxUsdcPerCall: "0.05"
+    sessionBudgetUsdc: "1.00"
