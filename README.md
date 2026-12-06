@@ -1,6 +1,6 @@
 # solpulsedata-mcp
 
-MCP server that gives AI agents crypto market telemetry tools: 72-hour support/resistance, RSI-14, SMA-200 and a dip score for SOL, BTC, ETH, XRP, DOGE, LINK and ADA, plus cheap $0.005 movers and change-detection (delta) checks and Bitcoin halving-cycle position.
+MCP server that gives AI agents crypto market telemetry tools: 72-hour support/resistance, RSI-14, SMA-200 and a dip score for SOL, BTC, ETH, XRP, DOGE, LINK and ADA, plus cheap $0.005 movers and change-detection (delta) checks, Bitcoin halving-cycle position, and a 24/7 on-chain EUR/USD rate (EURC vs the ECB reference).
 
 Each call is paid with [x402](https://x402.org) in USDC on Base, at $0.005–$0.02 per call. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
 
@@ -12,6 +12,7 @@ It works as a **Pre-Trade Safety Gate**: before your agent executes a swap or a 
 | `scan_crypto_dips` | $0.02 | **Dip verification gate:** which of SOL, BTC, ETH, XRP, DOGE, LINK, ADA are actually in a dip zone right now, ranked by dip score? One call instead of seven. |
 | `get_asset_delta` | $0.005 | **Polling trigger:** did this asset move or change dip bucket in the last 1/5/15 minutes? Escalate to levels only when `changed` is true. |
 | `get_solana_movers` | $0.005 | **Momentum check:** is anything moving abnormally right now? SOL on-chain momentum plus all 7 assets ranked by 1h-move z-score. |
+| `get_onchain_fx` | $0.005 | **FX check:** what is EUR/USD right now, even on a weekend, and is EURC at its peg before converting? On-chain EURC/USDC pools on Solana and Base vs the ECB rate. |
 | `get_btc_halving_cycle` | $0.02 | **Cycle context:** where is Bitcoin in its 4-year halving cycle (blocks, days, % progress)? |
 | `get_service_info` | free | What do the tools cost, is the data warmed up, and how much of my session budget is left? |
 
