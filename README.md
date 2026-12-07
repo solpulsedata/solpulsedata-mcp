@@ -2,9 +2,111 @@
 
 MCP server that gives AI agents crypto market telemetry tools: 72-hour support/resistance, RSI-14, SMA-200 and a dip score for SOL, BTC, ETH, XRP, DOGE, LINK and ADA, plus cheap $0.005 movers and change-detection (delta) checks, Bitcoin halving-cycle position, and 24/7 on-chain EUR/USD and USD/JPY rates (EURC and JPYC vs the ECB reference).
 
-Each call is paid with [x402](https://x402.org) in USDC on Base, at $0.005–$0.02 per call. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
+Each call is paid with [x402](https://x402.org) in USDC, at $0.005–$0.02 per call. The MCP server pays on Base; direct HTTP clients can pay on Base or Solana. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
 
 It works as a **Pre-Trade Safety Gate**: before your agent executes a swap or a dip buy, it checks where price sits against the 72-candle floor, RSI-14 and SMA-200, for a cent.
+
+## Funded Agent Quickstart
+
+You need a **dedicated** hot wallet holding about $1 of USDC. You need no gas token, because the x402 facilitator pays gas. Never use your main wallet.
+
+**Claude Desktop, Cursor or Windsurf (MCP, pays in Base USDC).** Paste into `claude_desktop_config.json`, `.cursor/mcp.json` or `~/.codeium/windsurf/mcp_config.json`, then restart the client:
+
+```json
+{ "mcpServers": { "solpulsedata": {
+    "command": "npx", "args": ["-y", "solpulsedata-mcp"],
+    "env": { "SOLPULSE_EVM_PRIVATE_KEY": "0xYOUR_DEDICATED_BASE_HOT_WALLET_KEY",
+             "SOLPULSE_MAX_USDC_PER_CALL": "0.01", "SOLPULSE_SESSION_BUDGET_USDC": "1.00" } } } }
+```
+
+Then ask: *"Use solpulsedata to check whether EURC is at its peg right now."* The MCP server pays in **Base** USDC only; to pay in **Solana** USDC, use the Python snippet below.
+
+**Node (Base USDC), direct HTTP:**
+
+```js
+// npm i @x402/fetch @x402/evm viem      SOLPULSE_EVM_PRIVATE_KEY=0x<DEDICATED Base wallet holding ~$1 USDC; no ETH needed>
+import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+import { registerExactEvmScheme } from "@x402/evm/exact/client";
+import { privateKeyToAccount } from "viem/accounts";
+const client = new x402Client();
+registerExactEvmScheme(client, { signer: privateKeyToAccount(process.env.SOLPULSE_EVM_PRIVATE_KEY) });
+client.registerPolicy((_v, reqs) => reqs.filter((r) => r.network === "eip155:8453" && Number(r.amount) <= 10000 &&
+  String(r.payTo).toLowerCase() === "0x6fb695d8b0d318686726681d39d8d7303bac80f4"));      // SolPulseData only, <= $0.01
+const payFetch = wrapFetchWithPayment(fetch, client);
+console.log(await (await payFetch("https://solpulsedata.duckdns.org/v1/solana-movers")).json());   // $0.005
+```
+
+**Python (Solana USDC), direct HTTP:**
+
+```python
+# pip install "x402[svm,httpx]"    SOLANA_PAYER_KEY=<base58 key of a DEDICATED wallet holding ~$1 USDC on Solana>
+import asyncio, os
+from x402 import x402Client, max_amount
+from x402.http.clients import wrapHttpxWithPayment
+from x402.mechanisms.svm import KeypairSigner, SOLANA_MAINNET_CAIP2
+from x402.mechanisms.svm.exact.register import register_exact_svm_client
+ours = lambda v, reqs: [r for r in reqs if r.pay_to == "EdW5Po6qGC3KxcAyugYHrBC891ctL54UMseWaqaLugV6"]  # pay SolPulseData only
+client = register_exact_svm_client(x402Client(), KeypairSigner.from_base58(os.environ["SOLANA_PAYER_KEY"]),
+                                   networks=SOLANA_MAINNET_CAIP2, policies=[ours, max_amount(10_000)])  # <= $0.01/call
+async def main():
+    async with wrapHttpxWithPayment(client, timeout=30) as http:
+        print((await http.get("https://solpulsedata.duckdns.org/v1/onchain-fx")).json())   # $0.005
+asyncio.run(main())
+```
+
+Every snippet pays only the SolPulseData payee and refuses any call above $0.01. You can see a route's price for free first: `curl -i https://solpulsedata.duckdns.org/v1/onchain-fx` returns `402` with the payment options and charges nothing.
+
+## What half a cent returns
+
+### `get_onchain_fx` ($0.005): real response from 2026-12-07 01:02 UTC (a Monday, before the ECB had published)
+
+Shortened. Per-venue rates and RPC hosts are redacted, and long strings are cut with `…`.
+
+```json
+{
+  "pairs": {
+    "EUR/USD": { "onchain_usd_per_eur": 1.081966, "ecb_usd_per_eur": 1.0801, "stablecoin": "EURC",
+                 "onchain_vs_ecb_pct": 0.173, "venue_count": 2, "venue_spread_bps": 4.55,
+                 "venue_disagreement": false, "status": "ok" },
+    "USD/JPY": { "onchain_jpy_per_usd": 160.9161, "onchain_usd_per_jpy": 0.00621442, "ecb_jpy_per_usd": 161.05,
+                 "stablecoin": "JPYC", "onchain_vs_ecb_pct": 0.083, "venue_count": 2, "venue_spread_bps": 5.98,
+                 "venue_disagreement": false, "status": "ok" }
+  },
+  "ecb_reference_date": "2026-12-04", "ecb_age_hours": 58.8, "ecb_stale": true, "errors": [],
+  "sources": "On-chain: Solana, Base, Ethereum and Polygon public state. Exchange rates: Frankfurter (frankfurter.dev), ECB reference rates.",
+  "disclaimer": "Telemetry only, not financial advice. Stablecoin prices can deviate from official FX rates."
+}
+```
+
+**How to read it:**
+- The latest ECB rate was 58.8 hours old, from Friday. On-chain EURC was trading at 1.0820, **+0.17 %** above it.
+- Two independent venues (Orca on Solana and Uniswap v3 on Base) agreed to within 4.55 bps.
+- JPYC was trading +0.08 % above its peg.
+- `venue_disagreement` turns true when venues differ by more than 50 bps. That is your signal not to trust a single pool.
+
+### `get_solana_movers` ($0.005): response shape
+
+<!-- REVIEW: replace with a real capture before publishing; these values are the server's published example, not live data -->
+Illustrative values (the server's published example), shortened:
+
+```json
+{
+  "as_of": "2026-12-03T12:00:00+00:00", "refresh_seconds": 15, "age_seconds": 3.2,
+  "sol": { "symbol": "SOL", "source": "solana_rpc_raydium_v4_verified", "price_usd": 72.45,
+           "change_1h_pct": 1.84, "change_4h_pct": 3.12, "change_24h_pct": -2.4,
+           "return_zscore": 2.31, "realized_vol_24h_pct": 0.62, "direction": "up", "anomaly": true },
+  "ranked": [
+    { "symbol": "SOL", "price_usd": 72.45, "change_1h_pct": 1.84, "return_zscore": 2.31, "anomaly": true },
+    { "symbol": "BTC", "price_usd": 97250.5, "change_1h_pct": 0.21, "return_zscore": 0.48, "anomaly": false }
+  ],
+  "anomalies": ["SOL"]
+}
+```
+
+**How to read it:**
+- `return_zscore` measures how unusual the last hour was against the asset's own previous 72 hourly returns.
+- `anomaly` is true when |z| ≥ 2. Escalate to `get_crypto_levels` ($0.01) only for assets listed in `anomalies`.
+- The SOL price is read on-chain from Raydium V4 vaults, and the snapshot is never more than 15 s old.
 
 | Tool | Price | Ask it when… |
 |---|---|---|
@@ -87,6 +189,7 @@ Copy-paste starting points in [`examples/`](examples/):
 
 | File | What it is |
 |---|---|
+| [`quickstart_base.mjs`](examples/quickstart_base.mjs), [`quickstart_solana.py`](examples/quickstart_solana.py) | The 10-line Funded Agent Quickstarts above: Node paying in Base USDC, Python paying in Solana USDC, both locked to the SolPulseData payee at ≤ $0.01 per call |
 | [`claude_cursor_mcp.json`](examples/claude_cursor_mcp.json) | MCP config block for Claude Desktop, Cursor and Windsurf (`npx -y solpulsedata-mcp`) |
 | [`agent_system_prompt.md`](examples/agent_system_prompt.md) | Drop-in "Pre-Trade Safety Gate" system prompt: verify floor, RSI-14, SMA-200 and dip score before any swap or dip buy |
 | [`x402_buyer_loop.py`](examples/x402_buyer_loop.py) | Python buyer loop: polls `/v1/delta` every 5 min ($1.44/day), calls `/v1/levels` ($0.01) or `/v1/dipscan` ($0.02) only when momentum or dip thresholds fire, with a daily budget cap |
