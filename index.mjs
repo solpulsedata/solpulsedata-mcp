@@ -11,7 +11,7 @@ import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
 import { z } from "zod";
 
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 const BASE_URL = (process.env.SOLPULSE_BASE_URL || "https://solpulsedata.duckdns.org").replace(/\/+$/, "");
 const NETWORK = "eip155:8453"; // Base mainnet
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
