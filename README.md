@@ -128,6 +128,35 @@ Illustrative values (the server's published example), shortened:
 
 Set `SOLPULSE_SESSION_BUDGET_USDC` above your daily spend (for example `2.00`) if the server runs all day; the default `1.00` covers 200 delta polls.
 
+### Bucket and threshold reference
+
+These are the exact cut-offs the live server uses, so an agent can decide whether to escalate before it pays. The same buckets appear for free in the 402 teaser.
+
+**Dip bucket** (0–100 `dip_score` from `get_crypto_levels`; also used by `scan_crypto_dips`, `get_asset_delta` and the 402 teaser):
+
+| Bucket | dip_score |
+|---|---|
+| `LOW` | < 40 |
+| `MODERATE` | 40–59 |
+| `ELEVATED` | 60–74 |
+| `EXTREME` | ≥ 75 |
+
+**Delta `changed` rule** (`get_asset_delta`): `changed` is true when |`price_delta_pct`| ≥ `threshold_pct` **or** the dip bucket differs from the reference sample. `trigger_reason` is `price_move_up`, `price_move_down`, `dip_bucket_change` or `none`.
+
+| Real time elapsed since the reference | `threshold_pct` |
+|---|---|
+| ≤ 2 min | 0.25% |
+| ≤ 10 min | 0.5% |
+| ≤ 30 min | 1.0% |
+| ≤ 2 h | 1.5% |
+| > 2 h | 2.5% |
+
+**Mover activity** (1h move vs normal, |z-score|; `get_solana_movers` and the 402 teaser): `QUIET` < 1 sd, `ACTIVE` 1–2 sd, `ELEVATED` 2–3 sd, `EXTREME` ≥ 3 sd. `anomaly` is true at |z| ≥ 2.
+
+**EURC peg** (`get_onchain_fx` teaser; EURC vs the ECB-implied rate): `TIGHT` < 0.25%, `NORMAL` 0.25–1%, `WIDE` ≥ 1%.
+
+**Halving-cycle phase** (`get_btc_halving_cycle` teaser): `EARLY` < 33%, `MID` 33–65%, `LATE` ≥ 66%.
+
 ## Install
 
 Claude Desktop, Cursor, Windsurf or any MCP client (`claude_desktop_config.json`, `.cursor/mcp.json`, `~/.codeium/windsurf/mcp_config.json`). A copy-paste file is in [`examples/claude_cursor_mcp.json`](examples/claude_cursor_mcp.json):
