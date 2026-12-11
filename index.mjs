@@ -11,7 +11,7 @@ import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
 import { z } from "zod";
 
-const VERSION = "0.2.2";
+const VERSION = "0.2.3";
 const BASE_URL = (process.env.SOLPULSE_BASE_URL || "https://solpulsedata.duckdns.org").replace(/\/+$/, "");
 const NETWORK = "eip155:8453"; // Base mainnet
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
@@ -146,18 +146,26 @@ server.registerTool(
     description:
       "Use in a polling loop instead of re-pulling full levels: did one tracked asset move or change dip bucket since 1, 5 or " +
       "15 minutes ago (or a Unix time within 7 days)? Returns changed, price_delta_pct, dip_bucket, trigger_reason and " +
-      "next_recommended_route (call get_crypto_levels only when changed is true). Costs $0.005 USDC per call (x402, Base). " +
+      "next_recommended_route (call get_crypto_levels only when changed is true), plus observation_id and payload_hash. " +
+      "Pass the previous observation_id as since_last to compare against your own last paid read. " +
+      "Costs $0.005 USDC per call (x402, Base). " +
       "Telemetry only, not advice.",
     inputSchema: {
       symbol: z.enum(SYMBOLS).default("SOL").describe("Ticker: SOL, BTC, ETH, XRP, DOGE, LINK or ADA"),
       window: z.enum(["1m", "5m", "15m"]).default("1m").describe("Look-back window (ignored when since is set)"),
       since: z.number().int().min(0).optional().describe("Optional Unix timestamp (seconds) within the last 7 days; overrides window"),
+      since_last: z
+        .string()
+        .regex(/^obs1\.[A-Z]{2,10}\.\d{9,11}\.[0-9a-f]{10}$/)
+        .optional()
+        .describe("Optional observation_id from your previous get_asset_delta result for the same symbol; compares against that read (do not combine with since)"),
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
-  async ({ symbol, window, since }) => {
+  async ({ symbol, window, since, since_last }) => {
     const q = new URLSearchParams({ symbol: symbol || "SOL", window: window || "1m" });
-    if (Number.isInteger(since)) q.set("since", String(since));
+    if (since_last) q.set("since_last", since_last);
+    else if (Number.isInteger(since)) q.set("since", String(since));
     return callPaid(`/v1/delta?${q}`);
   },
 );

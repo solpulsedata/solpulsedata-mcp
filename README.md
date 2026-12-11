@@ -157,6 +157,25 @@ These are the exact cut-offs the live server uses, so an agent can decide whethe
 
 **Halving-cycle phase** (`get_btc_halving_cycle` teaser): `EARLY` < 33%, `MID` 33–65%, `LATE` ≥ 66%.
 
+### Delta polling contract (`/v1/delta`, live since 2026-12-11)
+
+Every `/v1/delta` response carries fields that let a polling agent stay idempotent and audit what it paid for:
+
+| Field | Meaning |
+|---|---|
+| `observation_id` | `obs1.<SYMBOL>.<as_of unix>.<10 hex>`: identifies this reading. Stateless, so it stays valid across server restarts for 7 days. |
+| `payload_hash` | `sha256:` of the canonical JSON body (sorted keys, compact separators), computed before `payload_hash` and `payment_reference` are added. |
+| `payment_reference` | `{network, transaction}` of the x402 settlement that paid for this body. |
+| `since_last` | Echo of the `since_last` you sent, or `null`. |
+
+**Compare against your own last read:** pass the previous `observation_id` as `since_last` (MCP: `get_asset_delta({symbol, since_last})`; HTTP: `GET /v1/delta?symbol=SOL&since_last=obs1.SOL.…`). The reference point becomes the moment of your last paid reading, so `changed` answers "has anything moved since I last looked?" with no timestamp bookkeeping on your side. An `observation_id` for another symbol, older than 7 days, or combined with `since` returns `400`, and a `400` is never charged.
+
+**Never pay twice for the same reading:** if a paid call's response is lost and your client retries within **120 seconds**, the server replays the already-paid body for free (header `X-Idempotent-Replay: true`, no second settlement, up to 5 replays). A retry matches when it carries:
+- the same `PAYMENT-SIGNATURE` (or `X-PAYMENT`) header and the same query string, or
+- the same `Idempotency-Key` header (8–128 chars, `A-Z a-z 0-9 . _ : -`), sent with the original paid call, from the same IP and with the same query string.
+
+Only bodies that were actually settled are ever replayed. Unpaid, failed or `4xx` calls are never cached, and a fresh reading always costs the normal $0.005.
+
 ## Install
 
 Claude Desktop, Cursor, Windsurf or any MCP client (`claude_desktop_config.json`, `.cursor/mcp.json`, `~/.codeium/windsurf/mcp_config.json`). A copy-paste file is in [`examples/claude_cursor_mcp.json`](examples/claude_cursor_mcp.json):
