@@ -11,7 +11,7 @@ import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
 import { z } from "zod";
 
-const VERSION = "0.2.3";
+const VERSION = "0.2.4";
 const BASE_URL = (process.env.SOLPULSE_BASE_URL || "https://solpulsedata.duckdns.org").replace(/\/+$/, "");
 const NETWORK = "eip155:8453"; // Base mainnet
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
@@ -126,11 +126,33 @@ async function callPaid(path) {
 const server = new McpServer({ name: "solpulsedata", version: VERSION });
 
 server.registerTool(
+  "check_assets_changed",
+  {
+    title: "Did anything change? Cheapest gate for up to 7 assets ($0.002 USDC)",
+    description:
+      "Cheapest call. Use as the first step of any polling loop: for 1-7 of SOL, BTC, ETH, XRP, DOGE, LINK, ADA in ONE call, " +
+      "did anything move or change dip bucket in the last 1, 5 or 15 minutes? Returns any_changed, changed_symbols and per-asset " +
+      "changed, dip_bucket, trigger_reason (booleans and buckets only, same rule as get_asset_delta) plus next_recommended_route. " +
+      "When any_changed is false, stop: nothing needs a deeper call. Only when true, call get_asset_delta for the numbers or " +
+      "get_crypto_levels for levels. Costs $0.002 USDC per call, flat for 1-7 symbols (x402, Base). Telemetry only, not advice.",
+    inputSchema: {
+      symbols: z.array(z.enum(SYMBOLS)).min(1).max(7).default(["SOL"]).describe("1-7 tickers from SOL, BTC, ETH, XRP, DOGE, LINK, ADA"),
+      window: z.enum(["1m", "5m", "15m"]).default("5m").describe("Look-back window"),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async ({ symbols, window }) => {
+    const q = new URLSearchParams({ symbols: (symbols && symbols.length ? symbols : ["SOL"]).join(","), window: window || "5m" });
+    return callPaid(`/v1/check?${q}`);
+  },
+);
+
+server.registerTool(
   "get_solana_movers",
   {
     title: "SOL momentum and unusual movers ($0.005 USDC)",
     description:
-      "Cheapest broad check. Use first to see whether anything is moving: SOL on-chain momentum (Raydium V4 vault price) plus " +
+      "Broad market scan. Use to see WHAT is moving and how unusually (for a yes/no gate use check_assets_changed, $0.002): SOL on-chain momentum (Raydium V4 vault price) plus " +
       "SOL, BTC, ETH, XRP, DOGE, LINK, ADA ranked by how unusual their live 1h move is (z-score vs 72 hourly returns). " +
       "Snapshot at most 15 s old. Costs $0.005 USDC per call (x402, Base). Telemetry only, not advice.",
     inputSchema: {},
@@ -144,7 +166,7 @@ server.registerTool(
   {
     title: "Did this asset change? Cheap polling check ($0.005 USDC)",
     description:
-      "Use in a polling loop instead of re-pulling full levels: did one tracked asset move or change dip bucket since 1, 5 or " +
+      "Use after check_assets_changed reports a change, or when you need the number: did one tracked asset move or change dip bucket since 1, 5 or " +
       "15 minutes ago (or a Unix time within 7 days)? Returns changed, price_delta_pct, dip_bucket, trigger_reason and " +
       "next_recommended_route (call get_crypto_levels only when changed is true), plus observation_id and payload_hash. " +
       "Pass the previous observation_id as since_last to compare against your own last paid read. " +
@@ -193,7 +215,8 @@ server.registerTool(
     description:
       "Use to find which of SOL, BTC, ETH, XRP, DOGE, LINK, ADA are currently inside a computed dip zone (near the 72h floor, " +
       "low RSI-14), ranked by dip_score, in one call instead of seven. Returns count and results[] with the same fields as " +
-      "get_crypto_levels per asset. Costs $0.02 USDC per call (x402, Base). Telemetry only, not advice.",
+      "get_crypto_levels per asset. count 0 with an empty results[] is a valid paid answer meaning no asset is in a dip at that " +
+      "min_score; lower min_score to see shallower dips. Costs $0.02 USDC per call (x402, Base). Telemetry only, not advice.",
     inputSchema: { min_score: z.number().int().min(0).max(100).default(60).describe("Minimum dip_score 0-100 (default 60)") },
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
@@ -239,7 +262,8 @@ server.registerTool(
     title: "SolPulseData service info and prices (free)",
     description:
       "Free. Returns the service catalog, prices, tracked symbols, data warmup status, and this MCP server's wallet and " +
-      "spending limits. Call this first to check prices and whether paid tools are enabled.",
+      "spending limits. Call this first to check prices and whether paid tools are enabled. Cheapest-first ladder: " +
+      "check_assets_changed ($0.002) -> get_asset_delta ($0.005) -> get_crypto_levels ($0.01) / scan_crypto_dips ($0.02).",
     inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: true },
   },

@@ -112,6 +112,7 @@ Illustrative values (the server's published example), shortened:
 |---|---|---|
 | `get_crypto_levels` | $0.01 | **Mandatory pre-buy check:** is SOL/BTC/ETH near its 72-candle floor, with RSI-14 and SMA-200 confirmation, before executing a swap? Returns floor, ceiling, distance to each, RSI-14, SMA-200 trend and a 0–100 dip score. |
 | `scan_crypto_dips` | $0.02 | **Dip verification gate:** which of SOL, BTC, ETH, XRP, DOGE, LINK, ADA are actually in a dip zone right now, ranked by dip score? One call instead of seven. |
+| `check_assets_changed` | $0.002 | **Cheapest gate:** did anything change for 1–7 assets in the last 1/5/15 minutes? One flat-priced call returns `any_changed` plus per-asset `changed`, `dip_bucket` and `trigger_reason` (no prices). Stop when false; escalate only when true. |
 | `get_asset_delta` | $0.005 | **Polling trigger:** did this asset move or change dip bucket in the last 1/5/15 minutes? Escalate to levels only when `changed` is true. |
 | `get_solana_movers` | $0.005 | **Momentum check:** is anything moving abnormally right now? SOL on-chain momentum plus all 7 assets ranked by 1h-move z-score. |
 | `get_onchain_fx` | $0.005 | **FX check:** what are EUR/USD and USD/JPY right now, even on a weekend, and are EURC and JPYC at their pegs before converting? On-chain EURC pools (Solana, Base) and JPYC pools (Ethereum, Polygon) vs the ECB rate. |
@@ -122,6 +123,7 @@ Illustrative values (the server's published example), shortened:
 
 | Pattern | Calls | Cost |
 |---|---|---|
+| `check_assets_changed` every 5 min on up to 7 assets | 288/day | **$0.576/day** |
 | `get_asset_delta` every 5 min on one asset | 288/day | **$1.44/day** |
 | `get_crypto_levels` before each buy | per trade | $0.01 |
 | `scan_crypto_dips` when a dip fires | per event | $0.02 |
