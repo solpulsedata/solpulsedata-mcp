@@ -11,7 +11,7 @@ import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
 import { z } from "zod";
 
-const VERSION = "0.2.4";
+const VERSION = "0.2.5";
 const BASE_URL = (process.env.SOLPULSE_BASE_URL || "https://solpulsedata.duckdns.org").replace(/\/+$/, "");
 const NETWORK = "eip155:8453"; // Base mainnet
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
@@ -19,7 +19,7 @@ const EXPECTED_PAY_TO = (process.env.SOLPULSE_EXPECTED_PAYTO || "0x6FB695D8B0d31
 const MAX_PER_CALL_USDC = Number(process.env.SOLPULSE_MAX_USDC_PER_CALL || "0.05");
 const SESSION_BUDGET_USDC = Number(process.env.SOLPULSE_SESSION_BUDGET_USDC || "1.00");
 const PRIVATE_KEY = (process.env.SOLPULSE_EVM_PRIVATE_KEY || "").trim();
-const SYMBOLS = ["SOL", "BTC", "ETH", "XRP", "DOGE", "LINK", "ADA"];
+const SYMBOLS = ["SOL", "BTC", "ETH", "LINK"];
 const TIMEOUT_MS = 30000;
 
 const toAtomic = (usd) => BigInt(Math.round(usd * 1e6));
@@ -128,15 +128,15 @@ const server = new McpServer({ name: "solpulsedata", version: VERSION });
 server.registerTool(
   "check_assets_changed",
   {
-    title: "Did anything change? Cheapest gate for up to 7 assets ($0.002 USDC)",
+    title: "Did anything change? Cheapest gate for up to 4 assets ($0.002 USDC)",
     description:
-      "Cheapest call. Use as the first step of any polling loop: for 1-7 of SOL, BTC, ETH, XRP, DOGE, LINK, ADA in ONE call, " +
+      "Cheapest call. Use as the first step of any polling loop: for 1-4 of SOL, BTC, ETH, LINK in ONE call, " +
       "did anything move or change dip bucket in the last 1, 5 or 15 minutes? Returns any_changed, changed_symbols and per-asset " +
       "changed, dip_bucket, trigger_reason (booleans and buckets only, same rule as get_asset_delta) plus next_recommended_route. " +
       "When any_changed is false, stop: nothing needs a deeper call. Only when true, call get_asset_delta for the numbers or " +
-      "get_crypto_levels for levels. Costs $0.002 USDC per call, flat for 1-7 symbols (x402, Base). Telemetry only, not advice.",
+      "get_crypto_levels for levels. Costs $0.002 USDC per call, flat for 1-4 symbols (x402, Base). Telemetry only, not advice.",
     inputSchema: {
-      symbols: z.array(z.enum(SYMBOLS)).min(1).max(7).default(["SOL"]).describe("1-7 tickers from SOL, BTC, ETH, XRP, DOGE, LINK, ADA"),
+      symbols: z.array(z.enum(SYMBOLS)).min(1).max(4).default(["SOL"]).describe("1-4 tickers from SOL, BTC, ETH, LINK"),
       window: z.enum(["1m", "5m", "15m"]).default("5m").describe("Look-back window"),
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
@@ -153,7 +153,7 @@ server.registerTool(
     title: "SOL momentum and unusual movers ($0.005 USDC)",
     description:
       "Broad market scan. Use to see WHAT is moving and how unusually (for a yes/no gate use check_assets_changed, $0.002): SOL on-chain momentum (Raydium V4 vault price) plus " +
-      "SOL, BTC, ETH, XRP, DOGE, LINK, ADA ranked by how unusual their live 1h move is (z-score vs 72 hourly returns). " +
+      "SOL, BTC, ETH, LINK ranked by how unusual their live 1h move is (z-score vs 72 hourly returns). " +
       "Snapshot at most 15 s old. Costs $0.005 USDC per call (x402, Base). Telemetry only, not advice.",
     inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: true },
@@ -173,7 +173,7 @@ server.registerTool(
       "Costs $0.005 USDC per call (x402, Base). " +
       "Telemetry only, not advice.",
     inputSchema: {
-      symbol: z.enum(SYMBOLS).default("SOL").describe("Ticker: SOL, BTC, ETH, XRP, DOGE, LINK or ADA"),
+      symbol: z.enum(SYMBOLS).default("SOL").describe("Ticker: SOL, BTC, ETH or LINK"),
       window: z.enum(["1m", "5m", "15m"]).default("1m").describe("Look-back window (ignored when since is set)"),
       since: z.number().int().min(0).optional().describe("Optional Unix timestamp (seconds) within the last 7 days; overrides window"),
       since_last: z
@@ -197,12 +197,12 @@ server.registerTool(
   {
     title: "Crypto support/resistance levels ($0.01 USDC)",
     description:
-      "Use before a spot buy or sell, or when sizing an entry, to check where SOL, BTC, ETH, XRP, DOGE, LINK or ADA trades " +
+      "Use before a spot buy or sell, or when sizing an entry, to check where SOL, BTC, ETH or LINK trades " +
       "against its 72-hour (72 x 1h candles) floor and ceiling, RSI-14 oversold/overbought, and SMA-200 trend. " +
       "Returns symbol, price_usdc, floor, ceiling, distance_to_floor_pct, distance_to_ceiling_pct, rsi_14, sma_200, " +
       "above_sma_200, dip_score (0-100, higher = deeper dip), warmup_complete, methodology, data_source, timestamp. " +
       "SOL price is read from Raydium V4 vaults on-chain. Costs $0.01 USDC per call (x402, Base). Telemetry only, not advice.",
-    inputSchema: { symbol: z.enum(SYMBOLS).default("SOL").describe("Ticker: SOL, BTC, ETH, XRP, DOGE, LINK or ADA") },
+    inputSchema: { symbol: z.enum(SYMBOLS).default("SOL").describe("Ticker: SOL, BTC, ETH or LINK") },
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
   async ({ symbol }) => callPaid(`/v1/levels?symbol=${encodeURIComponent(symbol || "SOL")}`),
@@ -213,8 +213,8 @@ server.registerTool(
   {
     title: "Scan tracked crypto assets for dips ($0.02 USDC)",
     description:
-      "Use to find which of SOL, BTC, ETH, XRP, DOGE, LINK, ADA are currently inside a computed dip zone (near the 72h floor, " +
-      "low RSI-14), ranked by dip_score, in one call instead of seven. Returns count and results[] with the same fields as " +
+      "Use to find which of SOL, BTC, ETH, LINK are currently inside a computed dip zone (near the 72h floor, " +
+      "low RSI-14), ranked by dip_score, in one call instead of four. Returns count and results[] with the same fields as " +
       "get_crypto_levels per asset. count 0 with an empty results[] is a valid paid answer meaning no asset is in a dip at that " +
       "min_score; lower min_score to see shallower dips. Costs $0.02 USDC per call (x402, Base). Telemetry only, not advice.",
     inputSchema: { min_score: z.number().int().min(0).max(100).default(60).describe("Minimum dip_score 0-100 (default 60)") },

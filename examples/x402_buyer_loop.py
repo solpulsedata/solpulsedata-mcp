@@ -12,7 +12,7 @@
 #   PRIVATE_KEY=0x...  python x402_buyer_loop.py           # dedicated hot wallet holding a few dollars of USDC on Base
 #
 # Optional env:
-#   SYMBOL=SOL              SOL, BTC, ETH, XRP, DOGE, LINK or ADA
+#   SYMBOL=SOL              SOL, BTC, ETH or LINK
 #   POLL_SECONDS=300        delta poll interval (300 s = 5 min)
 #   MIN_DIP_SCORE=60        dipscan threshold (0-100)
 #   DAILY_BUDGET_USDC=2.00  hard stop for this process per UTC day

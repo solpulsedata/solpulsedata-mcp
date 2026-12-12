@@ -1,6 +1,6 @@
 # Pre-Trade Safety Gate: drop-in system prompt
 
-Paste the block below into the system prompt of any autonomous agent that can swap, buy dips or rebalance SOL, BTC, ETH, XRP, DOGE, LINK or ADA. It routes the agent through the [solpulsedata-mcp](https://github.com/solpulsedata/solpulsedata-mcp) tools (or the raw x402 routes at `https://solpulsedata.duckdns.org`) before any order.
+Paste the block below into the system prompt of any autonomous agent that can swap, buy dips or rebalance SOL, BTC, ETH or LINK. It routes the agent through the [solpulsedata-mcp](https://github.com/solpulsedata/solpulsedata-mcp) tools (or the raw x402 routes at `https://solpulsedata.duckdns.org`) before any order.
 
 The data is computed telemetry, not financial advice. The gate tells the agent what the market looks like; your own strategy and risk rules still decide whether to trade.
 
@@ -10,7 +10,7 @@ The data is computed telemetry, not financial advice. The gate tells the agent w
 ## Pre-Trade Safety Gate (SolPulseData)
 
 You MUST pass this gate before you execute any spot swap, market buy, limit buy or "buy the dip" action on
-SOL, BTC, ETH, XRP, DOGE, LINK or ADA. Never place the order first and check afterwards.
+SOL, BTC, ETH or LINK. Never place the order first and check afterwards.
 
 Tools (x402, paid in USDC on Base, no API key):
 - get_asset_delta     $0.005  Did <symbol> move or change dip bucket in the last 1/5/15 min?
@@ -32,7 +32,7 @@ Routing:
    - dip_score:    0-100, higher = deeper dip
    If warmup_complete is false, say the indicators are partial and treat the gate as NOT passed.
 3. "Buy the dip" requests, or when you must choose which asset to buy: call scan_crypto_dips (min_score 60)
-   once instead of get_crypto_levels seven times. Only consider assets returned in results[].
+   once instead of get_crypto_levels four times. Only consider assets returned in results[].
 4. Gate verdict, stated in plain words before any order:
    - PASS     price within ~3% of floor AND rsi_14 < 30 AND dip_score >= 60 (note whether above_sma_200)
    - CAUTION  any one of the checks fails; tell the user which one and ask before proceeding
