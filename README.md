@@ -130,6 +130,25 @@ Illustrative values (the server's published example), shortened:
 
 Set `SOLPULSE_SESSION_BUDGET_USDC` above your daily spend (for example `2.00`) if the server runs all day; the default `1.00` covers 200 delta polls.
 
+### 5-minute polling loop (copy-paste)
+
+The cheapest way to watch all four assets: one `check_assets_changed` call every 5 minutes ($0.002, **$0.576/day**), and `get_asset_delta` ($0.005) only for the assets in `changed_symbols`. On a quiet day that costs about $0.58; each change adds $0.005 per changed asset.
+
+**Through MCP:** after the config above, tell your agent:
+
+```text
+Every 5 minutes, call check_assets_changed with symbols [SOL, BTC, ETH, LINK] and window 5m.
+If any_changed is false, do nothing. If it is true, call get_asset_delta (window 5m) for each symbol in
+changed_symbols and report trigger_reason, price_delta_pct and dip_bucket. Never call get_crypto_levels on a timer.
+```
+
+**Plain Node, no MCP:** [`examples/check_loop.mjs`](examples/check_loop.mjs) runs the same loop with `@x402/fetch`, paying in Base USDC, locked to the SolPulseData payee at ≤ $0.005 per call, with a daily budget cap (`SOLPULSE_DAILY_BUDGET_USDC`, default 1.00):
+
+```bash
+npm i @x402/fetch @x402/evm viem
+SOLPULSE_EVM_PRIVATE_KEY=0x<dedicated Base hot wallet> node check_loop.mjs
+```
+
 ### Bucket and threshold reference
 
 These are the exact cut-offs the live server uses, so an agent can decide whether to escalate before it pays. The same buckets appear for free in the 402 teaser.
@@ -242,6 +261,7 @@ Copy-paste starting points in [`examples/`](examples/):
 | [`quickstart_base.mjs`](examples/quickstart_base.mjs), [`quickstart_solana.py`](examples/quickstart_solana.py) | The 10-line Funded Agent Quickstarts above: Node paying in Base USDC, Python paying in Solana USDC, both locked to the SolPulseData payee at ≤ $0.01 per call |
 | [`claude_cursor_mcp.json`](examples/claude_cursor_mcp.json) | MCP config block for Claude Desktop, Cursor and Windsurf (`npx -y solpulsedata-mcp`) |
 | [`agent_system_prompt.md`](examples/agent_system_prompt.md) | Drop-in "Pre-Trade Safety Gate" system prompt: verify floor, RSI-14, SMA-200 and dip score before any swap or dip buy |
+| [`check_loop.mjs`](examples/check_loop.mjs) | **Cheapest recurring loop:** `/v1/check` on SOL, BTC, ETH, LINK every 5 min ($0.576/day), `/v1/delta` only for changed assets, daily budget cap, Base USDC locked to the SolPulseData payee |
 | [`x402_buyer_loop.py`](examples/x402_buyer_loop.py) | Python buyer loop: polls `/v1/delta` every 5 min ($1.44/day), calls `/v1/levels` ($0.01) or `/v1/dipscan` ($0.02) only when momentum or dip thresholds fire, with a daily budget cap |
 | [`x402_buyer_loop.mjs`](examples/x402_buyer_loop.mjs) | Node version of the buyer loop (`@x402/fetch`), restricted to Base USDC and the SolPulseData payee, with a session budget |
 | [`dip_scanner.py`](examples/dip_scanner.py), [`dip_scanner.mjs`](examples/dip_scanner.mjs) | One-shot dip scan in Python or Node with a raw x402 client |

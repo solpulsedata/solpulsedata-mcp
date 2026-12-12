@@ -7,7 +7,8 @@ const env = { ...process.env }; delete env.SOLPULSE_EVM_PRIVATE_KEY;   // never 
 const t = new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL("../index.mjs", import.meta.url))], env, stderr: "ignore" });
 const c = new Client({ name: "t025", version: "0" }); await c.connect(t);
 let pass = 0; const ok = (m) => { pass++; console.log("PASS", m); };
-assert.equal(c.getServerVersion().version, "0.2.5"); ok("server version 0.2.5");
+const PKG = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../package.json", import.meta.url), "utf8")).version;
+assert.equal(c.getServerVersion().version, PKG); ok("server version == package.json " + PKG);
 const { tools } = await c.listTools(); const by = Object.fromEntries(tools.map((x) => [x.name, x]));
 assert.equal(tools.length, 8); ok("8 tools (unchanged set): " + tools.map((x) => x.name).join(","));
 const all = JSON.stringify(tools);

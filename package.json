@@ -1,6 +1,6 @@
 {
   "name": "solpulsedata-mcp",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "MCP server: crypto movers, change-detection delta, support/resistance levels, dip scanner, BTC halving cycle and 24/7 on-chain EUR/USD and USD/JPY FX (EURC, JPYC vs ECB) for AI agents. Pay-per-call USDC via x402 (Base), with per-call and session spend caps.",
   "main": "index.mjs",
   "scripts": {
