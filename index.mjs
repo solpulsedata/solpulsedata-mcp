@@ -11,7 +11,7 @@ import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
 import { z } from "zod";
 
-const VERSION = "0.2.6";
+const VERSION = "0.2.7";
 const BASE_URL = (process.env.SOLPULSE_BASE_URL || "https://solpulsedata.duckdns.org").replace(/\/+$/, "");
 const NETWORK = "eip155:8453"; // Base mainnet
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
@@ -257,13 +257,39 @@ server.registerTool(
 );
 
 server.registerTool(
+  "get_swap_cost",
+  {
+    title: "Pre-swap cost check: price impact, depth and best pool ($0.01 USDC)",
+    description:
+      "Use right before a swap of SOL, BTC, ETH or LINK to see what a trade of a given USD size will really cost. " +
+      "Returns the expected execution price, cost_pct (pool fee plus price impact vs the pool's own mid), vs_reference_pct, " +
+      "pool depth, assessment (deep <= 0.30%, ok <= 1%, thin <= 3%, very_thin > 3%) and best_pool, with every verified pool ranked. " +
+      "ETH, BTC (cbBTC) and LINK are exact Uniswap v3 QuoterV2 quotes at the latest block; SOL is a Raydium V4 constant-product " +
+      "estimate (estimate: true). Excludes gas, MEV, split routing and price movement before your transaction lands. " +
+      "Costs $0.01 USDC per call (x402, Base). Telemetry only, not advice.",
+    inputSchema: {
+      symbol: z.enum(SYMBOLS).default("ETH").describe("Ticker: SOL, BTC, ETH or LINK"),
+      size_usd: z.number().min(1).max(1000000).default(1000).describe("Trade size in USD, 1 to 1,000,000"),
+      side: z.enum(["buy", "sell"]).default("buy").describe("buy = spend USDC for the asset; sell = sell the asset for USDC"),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async ({ symbol, size_usd, side }) => {
+    const size = Number.isFinite(size_usd) ? size_usd : 1000;
+    const q = new URLSearchParams({ symbol: symbol || "ETH", size_usd: String(size), side: side || "buy" });
+    return callPaid(`/v1/liquidity?${q}`);
+  },
+);
+
+server.registerTool(
   "get_service_info",
   {
     title: "SolPulseData service info and prices (free)",
     description:
       "Free. Returns the service catalog, prices, tracked symbols, data warmup status, and this MCP server's wallet and " +
       "spending limits. Call this first to check prices and whether paid tools are enabled. Cheapest-first ladder: " +
-      "check_assets_changed ($0.002) -> get_asset_delta ($0.005) -> get_crypto_levels ($0.01) / scan_crypto_dips ($0.02).",
+      "check_assets_changed ($0.002) -> get_asset_delta ($0.005) -> get_crypto_levels ($0.01) / scan_crypto_dips ($0.02). " +
+      "Before a swap: get_swap_cost ($0.01).",
     inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: true },
   },

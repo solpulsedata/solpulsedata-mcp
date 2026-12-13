@@ -24,5 +24,7 @@ jobs:
       - run: npm ci
       # Tool schemas, version and local input validation. No wallet key, so nothing is ever paid.
       - run: node test/test_025.mjs
+      # 0.2.7 get_swap_cost: schema, validation and query string against a local mock (never pays).
+      - run: node test/test_027.mjs
       # Check-first polling loop against a local mock server.
       - run: node test/test_check_loop.mjs
