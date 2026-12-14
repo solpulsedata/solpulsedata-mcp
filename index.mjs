@@ -11,7 +11,7 @@ import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
 import { z } from "zod";
 
-const VERSION = "0.2.7";
+const VERSION = "0.2.8";
 const BASE_URL = (process.env.SOLPULSE_BASE_URL || "https://solpulsedata.duckdns.org").replace(/\/+$/, "");
 const NETWORK = "eip155:8453"; // Base mainnet
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
@@ -73,6 +73,17 @@ async function fetchWithTimeout(f, url) {
   }
 }
 
+// Two-line funding + spend-cap guidance, returned whenever no wallet key is set (0.2.8).
+function setupLines(price) {
+  return [
+    "To enable paid calls: create a NEW dedicated Base wallet (never your main wallet), fund it with about 1 USDC " +
+      "(no ETH needed for gas), and set SOLPULSE_EVM_PRIVATE_KEY to that wallet's key in this MCP server's env.",
+    `Spend caps, enforced before anything is signed: at most ${MAX_PER_CALL_USDC} USDC per call (SOLPULSE_MAX_USDC_PER_CALL) ` +
+      `and ${SESSION_BUDGET_USDC} USDC per session (SOLPULSE_SESSION_BUDGET_USDC)` +
+      (price ? `; this call costs ${price} USDC.` : "."),
+  ];
+}
+
 function result(obj, isError = false) {
   return { content: [{ type: "text", text: JSON.stringify(obj, null, 2) }], isError };
 }
@@ -84,6 +95,9 @@ async function callPaid(path) {
     const res = await fetchWithTimeout(fetch, url);
     let body = null;
     try { body = await res.json(); } catch { /* ignore */ }
+    const base = body && Array.isArray(body.supported) ? body.supported.find((o) => o && o.network === NETWORK) : null;
+    let price = null;
+    try { price = base && base.amount_atomic ? fmtUsdc(BigInt(base.amount_atomic)) : null; } catch { price = null; }
     return result(
       {
         paid: false,
@@ -91,6 +105,7 @@ async function callPaid(path) {
         message:
           "This tool pays per call in USDC on Base via x402. Set SOLPULSE_EVM_PRIVATE_KEY to a funded Base wallet " +
           "(USDC only; no ETH needed for gas) to enable it. Nothing was charged.",
+        setup: setupLines(price),
         payment_options: body && body.supported ? body.supported : body,
       },
       true,
@@ -306,6 +321,7 @@ server.registerTool(
         version: VERSION,
         base_url: BASE_URL,
         paid_tools_enabled: Boolean(paidFetch),
+        ...(paidFetch ? {} : { setup: setupLines(null) }),
         wallet: walletAddress,
         network: NETWORK,
         pay_to: EXPECTED_PAY_TO,
