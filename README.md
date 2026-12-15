@@ -1,5 +1,9 @@
 # solpulsedata-mcp
 
+[![SolPulseData: one telemetry API, pay per call in USDC on Base, Solana, Polygon or Arbitrum](assets/promo_poster.png)](https://solpulsedata.duckdns.org/#promo)
+
+*4-second preview (click to watch on solpulsedata.duckdns.org). Pay per call in USDC over x402. Telemetry only, not advice.*
+
 MCP server that gives AI agents crypto market telemetry tools: 72-hour support/resistance, RSI-14, SMA-200 and a dip score for SOL, BTC, ETH and LINK, plus cheap $0.005 movers and change-detection (delta) checks, Bitcoin halving-cycle position, and 24/7 on-chain EUR/USD and USD/JPY rates (EURC and JPYC vs the ECB reference).
 
 Each call is paid with [x402](https://x402.org) in USDC, at $0.005–$0.02 per call. The MCP server pays on Base; direct HTTP clients can pay on Base or Solana. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
