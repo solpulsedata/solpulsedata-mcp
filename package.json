@@ -1,7 +1,7 @@
 {
   "name": "solpulsedata-mcp",
-  "version": "0.2.8",
-  "description": "MCP server: crypto movers, change-detection delta, pre-swap cost and pool depth, support/resistance levels, dip scanner, BTC halving cycle and 24/7 on-chain EUR/USD and USD/JPY FX (EURC, JPYC vs ECB) for AI agents. Pay-per-call USDC via x402 (Base), with per-call and session spend caps.",
+  "version": "0.3.0",
+  "description": "MCP server: 16 pay-per-call data tools for AI agents. Token risk checks, crypto prices, levels and swap cost, US Treasury yields, currency conversion, stablecoin supply, web page to Markdown and x402 endpoint checks. USDC via x402 (Base), with per-call and session spend caps.",
   "main": "index.mjs",
   "scripts": {
     "start": "node index.mjs"
@@ -18,7 +18,12 @@
     "rsi",
     "usdc",
     "base",
-    "agent"
+    "agent",
+    "token-risk",
+    "treasury-yields",
+    "exchange-rates",
+    "stablecoin",
+    "web-to-markdown"
   ],
   "license": "MIT",
   "type": "module",

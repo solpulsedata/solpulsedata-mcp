@@ -10,7 +10,7 @@ let pass = 0; const ok = (m) => { pass++; console.log("PASS", m); };
 const PKG = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../package.json", import.meta.url), "utf8")).version;
 assert.equal(c.getServerVersion().version, PKG); ok("server version == package.json " + PKG);
 const { tools } = await c.listTools(); const by = Object.fromEntries(tools.map((x) => [x.name, x]));
-assert.equal(tools.length, 9); ok("9 tools (0.2.7 adds get_swap_cost): " + tools.map((x) => x.name).join(","));
+assert.equal(tools.length, 17); ok("17 tools (0.3.0 covers all 16 paid routes): " + tools.map((x) => x.name).join(","));
 const all = JSON.stringify(tools);
 for (const bad of ["XRP", "DOGE", "ADA", "1-7", "seven"]) assert.ok(!all.includes(bad), bad); ok("no XRP/DOGE/ADA/1-7/seven in any tool metadata");
 const chk = by.check_assets_changed.inputSchema.properties.symbols;

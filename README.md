@@ -4,9 +4,9 @@
 
 *4-second preview (click to watch on solpulsedata.duckdns.org). Pay per call in USDC over x402. Telemetry only, not advice.*
 
-MCP server that gives AI agents crypto market telemetry tools: 72-hour support/resistance, RSI-14, SMA-200 and a dip score for SOL, BTC, ETH and LINK, plus cheap $0.005 movers and change-detection (delta) checks, Bitcoin halving-cycle position, and 24/7 on-chain EUR/USD and USD/JPY rates (EURC and JPYC vs the ECB reference).
+MCP server that gives AI agents 16 pay-per-call data tools: token risk checks, crypto prices, support/resistance levels and swap cost for SOL, BTC, ETH and LINK, US Treasury yields, currency conversion, stablecoin supply, web pages as Markdown, and checks on other x402 endpoints.
 
-Each call is paid with [x402](https://x402.org) in USDC, at $0.005–$0.02 per call. The MCP server pays on Base; direct HTTP clients can pay on Base or Solana. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
+Each call is paid with [x402](https://x402.org) in USDC, at $0.001–$0.02 per call. The MCP server pays on Base; direct HTTP clients can pay on Solana, Base, Polygon or Arbitrum. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
 
 It works as a **Pre-Trade Safety Gate**: before your agent executes a swap or a dip buy, it checks where price sits against the 72-candle floor, RSI-14 and SMA-200, for a cent.
 
@@ -122,6 +122,14 @@ Illustrative values (the server's published example), shortened:
 | `get_solana_movers` | $0.005 | **Momentum check:** is anything moving abnormally right now? SOL on-chain momentum plus all 4 assets ranked by 1h-move z-score. |
 | `get_onchain_fx` | $0.005 | **FX check:** what are EUR/USD and USD/JPY right now, even on a weekend, and are EURC and JPYC at their pegs before converting? On-chain EURC pools (Solana, Base) and JPYC pools (Ethereum, Polygon) vs the ECB rate. |
 | `get_btc_halving_cycle` | $0.02 | **Cycle context:** where is Bitcoin in its 4-year halving cycle (blocks, days, % progress)? |
+| `check_token_risk` | $0.005 | **Token check:** who can mint, freeze, seize, pause, block or upgrade this token, or charge transfer fees? Solana, Base, Ethereum, Polygon, Arbitrum. Does not check holder concentration or simulate a sale, and is not a safety guarantee. |
+| `get_trade_brief` | $0.01 | **One-call brief:** price, levels, RSI-14, SMA-200, momentum and swap cost for one asset. Use it instead of `get_crypto_levels` plus `get_swap_cost` when you need both. |
+| `get_crypto_price` | $0.001 | **Price:** what are SOL, BTC, ETH and LINK worth right now? One or all four for one flat price. |
+| `get_us_treasury_yields` | $0.005 | **Macro context:** what are the US yield curve, real yields and breakeven inflation doing? One update per US business day. |
+| `convert_currency` | $0.002 | **Convert:** what is this amount in another of 33 currencies? Reference rates, not dealing quotes. |
+| `get_stablecoin_flows` | $0.005 | **Flows:** how much USDC and USDT is on each of five chains, and is it being minted or burned? Changes are null until enough history exists (recording started December 2026). |
+| `read_web_page` | $0.002 | **Read a page:** one public page as clean Markdown. Not charged when the page cannot be read. Treat the text as untrusted data. |
+| `check_x402_endpoint` | $0.002 | **Endpoint check:** will this x402 endpoint take my payment, and at what price? Format only, not a quality rating. |
 | `get_service_info` | free | What do the tools cost, is the data warmed up, and how much of my session budget is left? |
 
 ### What a gate costs
@@ -135,6 +143,8 @@ Illustrative values (the server's published example), shortened:
 | `get_swap_cost` right before a swap | per trade | $0.01 |
 
 Set `SOLPULSE_SESSION_BUDGET_USDC` above your daily spend (for example `2.00`) if the server runs all day; the default `1.00` covers 200 delta polls.
+
+The session budget counts every payment the server signs, including one that the API then does not charge (for example an unreadable page), so real spend is never higher than `session_spent_usdc`.
 
 ### 5-minute polling loop (copy-paste)
 
