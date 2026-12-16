@@ -1,7 +1,7 @@
 {
   "name": "solpulsedata-mcp",
-  "version": "0.3.0",
-  "description": "MCP server: 16 pay-per-call data tools for AI agents. Token risk checks, crypto prices, levels and swap cost, US Treasury yields, currency conversion, stablecoin supply, web page to Markdown and x402 endpoint checks. USDC via x402 (Base), with per-call and session spend caps.",
+  "version": "0.4.0",
+  "description": "MCP server: 21 pay-per-call tools for AI agents. Token risk checks, transaction decoding, gas fees, crypto prices, levels and swap cost, US Treasury yields, currency conversion, stablecoin supply, web pages, feeds, DNS and TLS checks, exact conversions and x402 endpoint checks. USDC via x402 (Base), with per-call and session spend caps.",
   "main": "index.mjs",
   "scripts": {
     "start": "node index.mjs"
@@ -23,7 +23,11 @@
     "treasury-yields",
     "exchange-rates",
     "stablecoin",
-    "web-to-markdown"
+    "web-to-markdown",
+    "transaction-decoder",
+    "gas-fees",
+    "dns",
+    "rss"
   ],
   "license": "MIT",
   "type": "module",
@@ -31,7 +35,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@x402/evm": "^2.33.0",
     "@x402/fetch": "^2.33.0",
-    "viem": "^2.58.8",
+    "viem": "^2.58.13",
     "zod": "^4.6.7"
   },
   "bin": {

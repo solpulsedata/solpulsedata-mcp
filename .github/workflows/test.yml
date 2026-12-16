@@ -29,5 +29,7 @@ jobs:
       - run: node test/test_028.mjs
       # 0.3.0: eight new tools, spend caps and payee lock, against a local mock with a throwaway key.
       - run: node test/test_030.mjs
+      # 0.4.0: gas comparison and four utility tools, same local mock.
+      - run: node test/test_040.mjs
       # Check-first polling loop against a local mock server.
       - run: node test/test_check_loop.mjs
