@@ -55,7 +55,7 @@ const CASES = [
 ];
 let c = await start();
 const { tools } = await c.listTools(); const by = Object.fromEntries(tools.map((x) => [x.name, x]));
-assert.equal(new Set(tools.map((x) => x.name)).size, 22); ok("22 unique tools");
+assert.equal(new Set(tools.map((x) => x.name)).size, 27); ok("27 unique tools");
 const info = by.get_service_info.description;
 for (const [name, , url] of CASES) {
   const usd = "$" + Number(PRICES[new URL(url, "http://x").pathname.slice(4)]) / 1e6;

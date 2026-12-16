@@ -31,5 +31,7 @@ jobs:
       - run: node test/test_030.mjs
       # 0.4.0: gas comparison and four utility tools, same local mock.
       - run: node test/test_040.mjs
+      # 0.5.0: four free local tools (checked against reference vectors) and preflight_transaction, same local mock.
+      - run: node test/test_050.mjs
       # Check-first polling loop against a local mock server.
       - run: node test/test_check_loop.mjs

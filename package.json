@@ -1,7 +1,7 @@
 {
   "name": "solpulsedata-mcp",
-  "version": "0.4.0",
-  "description": "MCP server: 21 pay-per-call tools for AI agents. Token risk checks, transaction decoding, gas fees, crypto prices, levels and swap cost, US Treasury yields, currency conversion, stablecoin supply, web pages, feeds, DNS and TLS checks, exact conversions and x402 endpoint checks. USDC via x402 (Base), with per-call and session spend caps.",
+  "version": "0.5.0",
+  "description": "Live data for AI agents, paid per call from $0.001: crypto prices and gas fees ($0.001), did-anything-change checks ($0.002), token risk checks ($0.005) and a last check before signing a transaction ($0.01). 22 paid tools, plus 4 free local ones: address check, JSON repair, JSON diff, cron times. USDC via x402 on Base, with per-call and session spend caps.",
   "main": "index.mjs",
   "scripts": {
     "start": "node index.mjs"
@@ -27,7 +27,11 @@
     "transaction-decoder",
     "gas-fees",
     "dns",
-    "rss"
+    "rss",
+    "address-poisoning",
+    "json-repair",
+    "json-diff",
+    "cron"
   ],
   "license": "MIT",
   "type": "module",
@@ -43,6 +47,7 @@
   },
   "files": [
     "index.mjs",
+    "local_tools.mjs",
     "README.md",
     "LICENSE"
   ],

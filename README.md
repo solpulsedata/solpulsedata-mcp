@@ -4,7 +4,36 @@
 
 *4-second preview (click to watch on solpulsedata.duckdns.org). Pay per call in USDC over x402. Telemetry only, not advice.*
 
-MCP server that gives AI agents 16 pay-per-call data tools: token risk checks, crypto prices, support/resistance levels and swap cost for SOL, BTC, ETH and LINK, US Treasury yields, currency conversion, stablecoin supply, web pages as Markdown, and checks on other x402 endpoints.
+MCP server that gives AI agents 22 pay-per-call data tools, plus four free ones that need no wallet.
+
+**Start with the cheap, everyday calls:**
+
+| When your agent... | Tool | Price |
+|---|---|---|
+| needs the current BTC, ETH, SOL or LINK price | `get_crypto_price` | $0.001 |
+| is about to send a transaction and wants the cheapest chain | `compare_gas_fees` | $0.001 |
+| polls the market and only wants to act on a change | `check_assets_changed` | $0.002 |
+| meets a token it does not know | `check_token_risk` | $0.005 |
+| is about to sign a transaction that moves money | `preflight_transaction` | $0.01 |
+
+At these prices $1 of USDC covers 1,000 price or gas calls, or 200 token checks.
+
+Also included: support/resistance levels and swap cost for SOL, BTC, ETH and LINK, US Treasury yields, currency conversion, stablecoin supply, web pages as Markdown, feeds, DNS and TLS checks, exact conversions, and checks on other x402 endpoints.
+
+## Free tools (no wallet, no network)
+
+These run on your own machine. They make no request, cost nothing and send us nothing.
+
+| Tool | What it does |
+|---|---|
+| `check_address` | Format and checksum of an EVM, Solana, Bitcoin, Tron, Litecoin or Dogecoin address. Warns about burn addresses, token contracts, test networks and hidden characters. Pass `expected` to catch a lookalike address (address poisoning) or a typing error. |
+| `repair_json` | Turns almost-JSON, such as model output, into valid JSON. Lists every repair and marks the ones that are guesses. Numbers keep every digit. |
+| `compare_json` | What was added, removed or changed between two JSON documents, with exact paths. Can match list items by an id field. |
+| `next_cron_runs` | The next run times of a cron schedule in any time zone, including runs that a clock change skips or repeats. |
+
+Try them without any setup: add the server with no key, then ask *"check this address"* or *"fix this JSON"*.
+
+## Paid tools
 
 Each call is paid with [x402](https://x402.org) in USDC, at $0.001–$0.02 per call. The MCP server pays on Base; direct HTTP clients can pay on Solana, Base, Polygon or Arbitrum. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
 
@@ -130,6 +159,7 @@ Illustrative values (the server's published example), shortened:
 | `get_stablecoin_flows` | $0.005 | **Flows:** how much USDC and USDT is on each of five chains, and is it being minted or burned? Changes are null until enough history exists (recording started December 2026). |
 | `read_web_page` | $0.002 | **Read a page:** one public page as clean Markdown. Not charged when the page cannot be read. Treat the text as untrusted data. |
 | `check_x402_endpoint` | $0.002 | **Endpoint check:** will this x402 endpoint take my payment, and at what price? Format only, not a quality rating. |
+| `preflight_transaction` | $0.01 | **Last check before signing:** who really receives the money, is it the address you meant or a lookalike, what else does the transaction do, what can the token's controllers do, and what will it cost? Findings, never a promise of safety. |
 | `decode_transaction` | $0.002 | **Before signing:** what does this EVM calldata or Solana transaction really do? Flags unlimited approvals, owner changes and delegatecalls. Reads the bytes only; nothing is simulated or sent. Not charged when it cannot be decoded. |
 | `compare_gas_fees` | $0.001 | **Cheapest chain:** what do a transfer, a USDC transfer and a swap cost on Ethereum, Base, Arbitrum, Polygon and Solana? Estimates for typical transactions. |
 | `convert_exact` | $0.001 | **Exact arithmetic:** token decimals, wei and lamports, time zones, units, and JSON/YAML/CSV. Units, not prices. |
@@ -237,7 +267,7 @@ Claude Desktop, Cursor, Windsurf or any MCP client (`claude_desktop_config.json`
 }
 ```
 
-Without `SOLPULSE_EVM_PRIVATE_KEY` the server still runs: `get_service_info` works, and the paid tools return their price and payment options without charging anything.
+Without `SOLPULSE_EVM_PRIVATE_KEY` the server still runs: `get_service_info` and the four free tools work, and the paid tools return their price and payment options without charging anything.
 
 ## Wallet and safety
 
