@@ -1,4 +1,4 @@
-// SolPulseData x402 dip scanner (TypeScript/Node). Pays $0.02 USDC on Base per scan; no account or API key.
+// SolPulseData x402 dip scanner (TypeScript/Node). Pays $0.003 USDC on Base per scan; no account or API key.
 // npm install @x402/fetch @x402/evm viem     |  env: PRIVATE_KEY=0x... (Base wallet holding a little USDC)
 import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
 import { registerExactEvmScheme } from "@x402/evm/exact/client";

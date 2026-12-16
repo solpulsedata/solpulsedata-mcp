@@ -7,4 +7,4 @@ registerExactEvmScheme(client, { signer: privateKeyToAccount(process.env.SOLPULS
 client.registerPolicy((_v, reqs) => reqs.filter((r) => r.network === "eip155:8453" && Number(r.amount) <= 10000 &&
   String(r.payTo).toLowerCase() === "0x6fb695d8b0d318686726681d39d8d7303bac80f4"));      // SolPulseData only, <= $0.01
 const payFetch = wrapFetchWithPayment(fetch, client);
-console.log(await (await payFetch("https://solpulsedata.duckdns.org/v1/solana-movers")).json());   // $0.005
+console.log(await (await payFetch("https://solpulsedata.duckdns.org/v1/solana-movers")).json());   // $0.01

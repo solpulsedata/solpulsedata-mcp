@@ -9,5 +9,5 @@ client = register_exact_svm_client(x402Client(), KeypairSigner.from_base58(os.en
                                    networks=SOLANA_MAINNET_CAIP2, policies=[ours, max_amount(10_000)])  # <= $0.01/call
 async def main():
     async with wrapHttpxWithPayment(client, timeout=30) as http:
-        print((await http.get("https://solpulsedata.duckdns.org/v1/onchain-fx")).json())   # $0.005
+        print((await http.get("https://solpulsedata.duckdns.org/v1/onchain-fx")).json())   # $0.002
 asyncio.run(main())

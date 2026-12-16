@@ -1,10 +1,10 @@
 # SolPulseData x402 buyer loop (Python): a pre-trade safety gate for one asset.
 #
-#   Every 5 minutes: GET /v1/delta  ($0.005)   -> 288 calls/day = $1.44/day
+#   Every 5 minutes: GET /v1/delta  ($0.002)   -> 288 calls/day = $0.576/day
 #   Only when delta fires (changed is true); nothing else is bought on a quiet poll:
-#     price moved past the server threshold          -> GET /v1/levels  ($0.01)  floor, RSI-14, SMA-200, dip_score
-#     dip bucket changed, or moved while ELEVATED/EXTREME -> GET /v1/dipscan ($0.02)  every asset in a dip zone, ranked
-#   A bucket that merely stays ELEVATED/EXTREME between polls does not trigger anything, so $1.44/day is the floor.
+#     price moved past the server threshold          -> GET /v1/levels  ($0.002) floor, RSI-14, SMA-200, dip_score
+#     dip bucket changed, or moved while ELEVATED/EXTREME -> GET /v1/dipscan ($0.003) every asset in a dip zone, ranked
+#   A bucket that merely stays ELEVATED/EXTREME between polls does not trigger anything, so $0.576/day is the floor.
 #
 # Pays USDC on Base via x402. No account or API key. Your wallet needs no ETH (the facilitator pays gas).
 #
@@ -35,7 +35,7 @@ MIN_DIP_SCORE = int(os.environ.get("MIN_DIP_SCORE", "60"))
 DAILY_BUDGET = float(os.environ.get("DAILY_BUDGET_USDC", "2.00"))
 ONCE = os.environ.get("ONCE") == "1"
 
-PRICE = {"/v1/delta": 0.005, "/v1/levels": 0.01, "/v1/dipscan": 0.02}
+PRICE = {"/v1/delta": 0.002, "/v1/levels": 0.002, "/v1/dipscan": 0.003}
 HOT_BUCKETS = {"ELEVATED", "EXTREME"}
 
 spent = {"day": None, "usdc": 0.0}

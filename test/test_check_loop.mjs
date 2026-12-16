@@ -23,6 +23,6 @@ assert.deepEqual(hits, ["/v1/check?symbols=SOL,BTC,ETH,LINK&window=5m", "/v1/del
 const last = JSON.parse(r.out.trim().split("\n").pop()); assert.deepEqual(Object.keys(last.deltas), ["SOL", "LINK"]); ok("returns check + per-symbol deltas");
 hits.length = 0; anyChanged = false; r = await run({});
 assert.equal(r.code, 0); assert.deepEqual(hits, ["/v1/check?symbols=SOL,BTC,ETH,LINK&window=5m"]); ok("unchanged: exactly one $0.002 call, no escalation");
-hits.length = 0; anyChanged = true; r = await run({ SOLPULSE_DAILY_BUDGET_USDC: "0.005" });
+hits.length = 0; anyChanged = true; r = await run({ SOLPULSE_DAILY_BUDGET_USDC: "0.003" });
 assert.notEqual(r.code, 0); assert.match(r.err, /daily budget/); assert.deepEqual(hits, ["/v1/check?symbols=SOL,BTC,ETH,LINK&window=5m"]); ok("budget cap stops escalation before overspend");
 srv.close(); console.log(`ALL ${pass} PASSED`);

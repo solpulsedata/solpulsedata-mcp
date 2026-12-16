@@ -7,7 +7,7 @@ import { generatePrivateKey } from "viem/accounts";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
-const PRICES = { gas: "1000", "token-decode": "2000", convert: "1000", "dns-inspect": "2000", "feed-digest": "2000" };
+const PRICES = { gas: "1000", "token-decode": "1000", convert: "1000", "dns-inspect": "2000", "feed-digest": "1000" };
 const PAYEE = "0x6FB695D8B0d318686726681d39D8D7303BAC80f4";
 let payTo = PAYEE, override = null, failPaid = 0; const hits = [];
 const srv = http.createServer((req, res) => {

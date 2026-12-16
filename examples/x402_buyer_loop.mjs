@@ -1,5 +1,5 @@
 // examples/x402_buyer_loop.mjs
-// Polls /v1/delta ($0.005) every 5 minutes. When it reports a change, it also buys /v1/levels ($0.01) and /v1/dipscan ($0.02).
+// Polls /v1/delta ($0.002) every 5 minutes. When it reports a change, it also buys /v1/levels ($0.002) and /v1/dipscan ($0.003).
 // Needs a dedicated Base wallet holding USDC (no ETH needed). Set SOLPULSE_EVM_PRIVATE_KEY in your environment. Never paste the key into this file.
 // Run with: node x402_buyer_loop.mjs  (after npm install @x402/fetch @x402/evm viem)
 import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
@@ -33,11 +33,11 @@ async function paid(path, price) {
 }
 
 async function tick() {
-  const delta = await paid("/v1/delta?symbol=SOL&window=5m", 0.005);
+  const delta = await paid("/v1/delta?symbol=SOL&window=5m", 0.002);
   console.log(new Date().toISOString(), "delta changed:", delta.changed, delta.trigger_reason ?? "");
   if (delta.changed === true) {
-    const levels = await paid("/v1/levels?symbol=SOL", 0.01);
-    const dips = await paid("/v1/dipscan?min_score=60", 0.02);
+    const levels = await paid("/v1/levels?symbol=SOL", 0.002);
+    const dips = await paid("/v1/dipscan?min_score=60", 0.003);
     console.log("levels:", JSON.stringify(levels));
     console.log("dipscan count:", dips.count);
   }

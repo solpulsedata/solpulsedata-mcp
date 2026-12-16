@@ -1,4 +1,4 @@
-# SolPulseData x402 dip scanner (Python). Pays $0.02 USDC on Base per scan; no account or API key.
+# SolPulseData x402 dip scanner (Python). Pays $0.003 USDC on Base per scan; no account or API key.
 # pip install "x402[evm,httpx]" eth-account     |  env: PRIVATE_KEY=0x... (Base wallet holding a little USDC)
 import asyncio, os
 from eth_account import Account

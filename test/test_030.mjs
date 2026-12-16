@@ -7,7 +7,7 @@ import { generatePrivateKey } from "viem/accounts";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
-const PRICES = { price: "1000", fx: "2000", "token-verdict": "5000", "trade-brief": "10000", "macro-pulse": "5000", "stable-flows": "5000", "url-markdown": "2000", "x402-check": "2000" };
+const PRICES = { price: "1000", fx: "1000", "token-verdict": "2000", "trade-brief": "10000", "macro-pulse": "1000", "stable-flows": "2000", "url-markdown": "1000", "x402-check": "1000" };
 const PAYEE = "0x6FB695D8B0d318686726681d39D8D7303BAC80f4";
 let payTo = PAYEE, override = null, failPaid = 0; const hits = [];
 const srv = http.createServer((req, res) => {
@@ -89,6 +89,6 @@ let n = signedCount(); payTo = "0x000000000000000000000000000000000000dEaD"; ass
 override = "60000"; assert.ok((await call(c, "get_crypto_price")).isError); assert.equal(signedCount(), n); override = null; ok("price above the per-call cap: nothing signed");
 failPaid = 502; let r = await call(c, "read_web_page", { url: "https://example.com/" }); assert.ok(r.isError); assert.equal(j(r).paid, false); assert.equal(j(r).status, 502); failPaid = 0; ok("unreadable page: reported as not paid");
 await c.close();
-c = await start({ SOLPULSE_EVM_PRIVATE_KEY: key, SOLPULSE_SESSION_BUDGET_USDC: "0.003" });
+c = await start({ SOLPULSE_EVM_PRIVATE_KEY: key, SOLPULSE_SESSION_BUDGET_USDC: "0.0015" });
 assert.ok(!(await call(c, "convert_currency")).isError); n = signedCount(); r = await call(c, "convert_currency"); assert.ok(r.isError); assert.match(r.content[0].text, /session budget reached/); assert.equal(signedCount(), n); ok("session budget stops the next payment");
 await c.close(); srv.close(); console.log(`ALL ${pass} PASSED`);

@@ -1,17 +1,17 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.solpulsedata/solpulsedata-mcp",
-  "description": "Crypto prices and gas $0.001, change checks $0.002, token risk $0.005; free address and JSON tools",
+  "description": "Crypto prices and gas $0.001, change checks and token risk $0.002; free address and JSON tools",
   "repository": {
     "url": "https://github.com/solpulsedata/solpulsedata-mcp",
     "source": "github"
   },
-  "version": "0.5.0",
+  "version": "0.5.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "solpulsedata-mcp",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "transport": {
         "type": "stdio"
       },

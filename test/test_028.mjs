@@ -34,7 +34,7 @@ let pass = 0; const ok = (m) => { pass++; console.log("PASS", m); };
 const j = (r) => JSON.parse(r.content[0].text);
 
 const c = await start();
-assert.equal(c.getServerVersion().version, "0.5.0"); ok("server version 0.5.0");
+assert.equal(c.getServerVersion().version, "0.5.1"); ok("server version 0.5.1");
 const { tools } = await c.listTools(); assert.equal(tools.length, 27); ok("27 tools");
 
 const r = await c.callTool({ name: "check_assets_changed", arguments: { symbols: ["SOL", "BTC"], window: "5m" } });
@@ -58,7 +58,7 @@ assert.equal(b2.setup.length, 2); assert.match(b2.setup[1], /per session \(SOLPU
 
 const r3 = await c.callTool({ name: "get_service_info", arguments: {} });
 const b3 = j(r3);
-assert.equal(b3.mcp.paid_tools_enabled, false); assert.equal(b3.mcp.setup.length, 2); assert.equal(b3.mcp.version, "0.5.0"); ok("get_service_info shows setup when no key");
+assert.equal(b3.mcp.paid_tools_enabled, false); assert.equal(b3.mcp.setup.length, 2); assert.equal(b3.mcp.version, "0.5.1"); ok("get_service_info shows setup when no key");
 await c.close();
 
 const c2 = await start({ SOLPULSE_MAX_USDC_PER_CALL: "0.01", SOLPULSE_SESSION_BUDGET_USDC: "0.25" });

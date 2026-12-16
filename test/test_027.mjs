@@ -23,7 +23,7 @@ const c = new Client({ name: "t027", version: "0" });
 await c.connect(t);
 let pass = 0; const ok = (m) => { pass++; console.log("PASS", m); };
 
-assert.equal(c.getServerVersion().version, "0.5.0"); ok("server version 0.5.0");
+assert.equal(c.getServerVersion().version, "0.5.1"); ok("server version 0.5.1");
 const { tools } = await c.listTools(); const by = Object.fromEntries(tools.map((x) => [x.name, x]));
 assert.equal(tools.length, 27); ok("27 tools");
 const sc = by.get_swap_cost; assert.ok(sc, "get_swap_cost exists"); ok("get_swap_cost registered");
@@ -33,9 +33,9 @@ assert.equal(p.symbol.default, "ETH"); ok("symbol default ETH (same as the API)"
 assert.equal(p.size_usd.type, "number"); assert.equal(p.size_usd.minimum, 1); assert.equal(p.size_usd.maximum, 1000000); assert.equal(p.size_usd.default, 1000); ok("size_usd number 1..1,000,000 default 1000");
 assert.deepEqual(p.side.enum, ["buy", "sell"]); assert.equal(p.side.default, "buy"); ok("side enum buy/sell default buy");
 assert.equal(sc.annotations.readOnlyHint, true); ok("readOnlyHint");
-assert.match(sc.title, /\$0\.01/); assert.match(sc.description, /\$0\.01 USDC/); ok("price $0.01 stated in title and description");
+assert.match(sc.title, /\$0\.002/); assert.match(sc.description, /\$0\.002 USDC/); ok("price $0.002 stated in title and description");
 for (const bad of ["XRP", "DOGE", "ADA"]) assert.ok(!JSON.stringify(sc).includes(bad)); ok("no retired tickers");
-assert.match(by.get_service_info.description, /get_swap_cost \(\$0\.01\)/); ok("service_info ladder mentions get_swap_cost");
+assert.match(by.get_service_info.description, /get_swap_cost \(\$0\.002\)/); ok("service_info ladder mentions get_swap_cost");
 
 for (const a of [{ symbol: "XRP" }, { size_usd: 0 }, { size_usd: 2000000 }, { size_usd: "5000" }, { side: "hold" }]) {
   const before = hits.length; let rejected = false;

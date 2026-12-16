@@ -13,10 +13,10 @@ You MUST pass this gate before you execute any spot swap, market buy, limit buy 
 SOL, BTC, ETH or LINK. Never place the order first and check afterwards.
 
 Tools (x402, paid in USDC on Base, no API key):
-- get_asset_delta     $0.005  Did <symbol> move or change dip bucket in the last 1/5/15 min?
-- get_crypto_levels   $0.01   72-candle (1h) floor/ceiling, RSI-14, SMA-200, dip_score 0-100 for one asset
-- scan_crypto_dips    $0.02   Every tracked asset inside a dip zone, ranked by dip_score
-- get_solana_movers   $0.005  What is moving unusually right now (1h z-score)?
+- get_asset_delta     $0.002  Did <symbol> move or change dip bucket in the last 1/5/15 min?
+- get_crypto_levels   $0.002  72-candle (1h) floor/ceiling, RSI-14, SMA-200, dip_score 0-100 for one asset
+- scan_crypto_dips    $0.003  Every tracked asset inside a dip zone, ranked by dip_score
+- get_solana_movers   $0.01   What is moving unusually right now (1h z-score)?
 - get_service_info    free    Prices, warmup status, your remaining session budget
 
 Routing:
@@ -50,9 +50,9 @@ Routing:
 
 | Pattern | Calls | Cost |
 |---|---|---|
-| Delta poll, one asset, every 5 min | 288/day | **$1.44/day** |
-| Levels escalation when `changed` is true | per change | $0.01 |
-| Levels check before each buy | per trade | $0.01 |
-| Dip scan when a dip fires | per event | $0.02 |
+| Delta poll, one asset, every 5 min | 288/day | **$0.576/day** |
+| Levels escalation when `changed` is true | per change | $0.002 |
+| Levels check before each buy | per trade | $0.002 |
+| Dip scan when a dip fires | per event | $0.003 |
 
-$1.44/day is the polling floor; escalations add $0.01 only when `changed` is true. A full day of 5-minute monitoring plus ten gated trades costs about $1.54. (Escalating on every poll while the bucket merely stays ELEVATED or EXTREME would cost 288 × $0.015 = $4.32/day, which is why the routing rule above forbids it.) With the MCP server, set `SOLPULSE_SESSION_BUDGET_USDC` above your expected daily spend (for example `2.00`); the default of `1.00` stops paid calls after about 16.7 hours (200 calls) of delta polling.
+$0.576/day is the polling floor; escalations add $0.002 only when `changed` is true. A full day of 5-minute monitoring plus ten gated trades costs about $0.60. (Escalating on every poll while the bucket merely stays ELEVATED or EXTREME would cost 288 × $0.004 = $1.15/day, which is why the routing rule above forbids it.) With the MCP server, set `SOLPULSE_SESSION_BUDGET_USDC` above your expected daily spend (for example `2.00`); the default of `1.00` stops paid calls after 500 delta polls (about 41 hours on one asset).

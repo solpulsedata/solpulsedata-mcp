@@ -1,5 +1,5 @@
 // 5-minute check-first polling loop: $0.002 /v1/check on SOL, BTC, ETH, LINK every 5 min (288/day = $0.576/day),
-// and /v1/delta ($0.005) ONLY for the assets that changed. Pays in Base USDC via x402, locked to the SolPulseData payee.
+// and /v1/delta ($0.002) ONLY for the assets that changed. Pays in Base USDC via x402, locked to the SolPulseData payee.
 //
 // npm i @x402/fetch @x402/evm viem
 // SOLPULSE_EVM_PRIVATE_KEY=0x<DEDICATED Base hot wallet holding ~$1-2 USDC; no ETH needed>  node check_loop.mjs
@@ -10,7 +10,7 @@ import { privateKeyToAccount } from "viem/accounts";
 
 const BASE_URL = process.env.SOLPULSE_BASE_URL || "https://solpulsedata.duckdns.org";
 const SYMBOLS = ["SOL", "BTC", "ETH", "LINK"];
-const PRICE = { check: 0.002, delta: 0.005 };
+const PRICE = { check: 0.002, delta: 0.002 };
 const BUDGET = Number(process.env.SOLPULSE_DAILY_BUDGET_USDC || "1.00");
 const INTERVAL_MS = Number(process.env.SOLPULSE_INTERVAL_SEC || "300") * 1000;
 
