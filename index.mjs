@@ -13,7 +13,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { z } from "zod";
 import { MAX_TEXT, checkAddress, compareJson, nextCronRuns, repairJson } from "./local_tools.mjs";
 
-const VERSION = "0.5.1";
+const VERSION = "0.5.2";
 const BASE_URL = (process.env.SOLPULSE_BASE_URL || "https://solpulsedata.duckdns.org").replace(/\/+$/, "");
 const NETWORK = "eip155:8453"; // Base mainnet
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
@@ -22,6 +22,7 @@ const MAX_PER_CALL_USDC = Number(process.env.SOLPULSE_MAX_USDC_PER_CALL || "0.05
 const SESSION_BUDGET_USDC = Number(process.env.SOLPULSE_SESSION_BUDGET_USDC || "1.00");
 const PRIVATE_KEY = (process.env.SOLPULSE_EVM_PRIVATE_KEY || "").trim();
 const SYMBOLS = ["SOL", "BTC", "ETH", "LINK"];
+const DELTA_SYMBOLS = [...SYMBOLS, "XRP", "DOGE", "ADA"]; // the last three: /v1/delta and /v1/solana-movers only
 const TIMEOUT_MS = 30000;
 const MAX_PATH = 4700; // a longer request makes the signed payment header too big for the server (HTTP 431)
 
@@ -174,7 +175,8 @@ server.registerTool(
     title: "SOL momentum and unusual movers ($0.01 USDC)",
     description:
       "Broad market scan. Use to see WHAT is moving and how unusually (for a yes/no gate use check_assets_changed, $0.002): SOL on-chain momentum (Raydium V4 vault price) plus " +
-      "SOL, BTC, ETH, LINK ranked by how unusual their live 1h move is (z-score vs 72 hourly returns). " +
+      "SOL, BTC, ETH, LINK, XRP, DOGE, ADA ranked by how unusual their live 1h move is (z-score vs 72 hourly returns). " +
+      "XRP, DOGE and ADA come from thinner BNB Chain pools (market_depth thin); one is left out if its pools are too small or unreachable. " +
       "Snapshot at most 15 s old. Costs $0.01 USDC per call (x402, Base). Telemetry only, not advice.",
     inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: true },
@@ -187,14 +189,15 @@ server.registerTool(
   {
     title: "Did this asset change? Cheap polling check ($0.002 USDC)",
     description:
-      "Use after check_assets_changed reports a change, or when you need the number: did one tracked asset move or change dip bucket since 1, 5 or " +
+      "Use after check_assets_changed reports a change, or when you need the number: did one asset (SOL, BTC, ETH, LINK, XRP, DOGE, ADA) move or change dip bucket since 1, 5 or " +
       "15 minutes ago (or a Unix time within 7 days)? Returns changed, price_delta_pct, dip_bucket, trigger_reason and " +
-      "next_recommended_route (call get_crypto_levels only when changed is true), plus observation_id and payload_hash. " +
+      "next_recommended_route (when changed is true: get_crypto_levels, or get_solana_movers for XRP, DOGE and ADA), plus observation_id and payload_hash. " +
+      "XRP, DOGE and ADA use thinner BNB Chain pools (market_depth thin); their dip_bucket stays null until 72 hourly candles exist. " +
       "Pass the previous observation_id as since_last to compare against your own last paid read. " +
       "Costs $0.002 USDC per call (x402, Base). " +
       "Telemetry only, not advice.",
     inputSchema: {
-      symbol: z.enum(SYMBOLS).default("SOL").describe("Ticker: SOL, BTC, ETH or LINK"),
+      symbol: z.enum(DELTA_SYMBOLS).default("SOL").describe("Ticker: SOL, BTC, ETH, LINK, XRP, DOGE or ADA"),
       window: z.enum(["1m", "5m", "15m"]).default("1m").describe("Look-back window (ignored when since is set)"),
       since: z.number().int().min(0).optional().describe("Optional Unix timestamp (seconds) within the last 7 days; overrides window"),
       since_last: z

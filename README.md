@@ -138,7 +138,7 @@ Illustrative values (the server's published example), shortened:
 
 **How to read it:**
 - `return_zscore` measures how unusual the last hour was against the asset's own previous 72 hourly returns.
-- `anomaly` is true when |z| ≥ 2. Escalate to `get_crypto_levels` ($0.002) only for assets listed in `anomalies`.
+- `anomaly` is true when |z| ≥ 2. Escalate to `get_crypto_levels` ($0.002) only for assets listed in `anomalies`. XRP, DOGE and ADA have no levels call; their `return_zscore` starts about a day after launch (2026-12-17).
 - The SOL price is read on-chain from Raydium V4 vaults, and the snapshot is never more than 15 s old.
 
 | Tool | Price | Ask it when… |
@@ -147,8 +147,8 @@ Illustrative values (the server's published example), shortened:
 | `get_swap_cost` | $0.002 | **Pre-swap cost check:** what will a $X buy or sell of SOL, BTC, ETH or LINK really cost? Returns expected execution price, `cost_pct` (fee + price impact), pool depth, an `assessment` band and the best single on-chain pool, with every verified pool ranked (Uniswap v3 QuoterV2 exact quotes; SOL is a Raydium estimate). Excludes gas and MEV. |
 | `scan_crypto_dips` | $0.003 | **Dip verification gate:** which of SOL, BTC, ETH, LINK are actually in a dip zone right now, ranked by dip score? One call instead of four. |
 | `check_assets_changed` | $0.002 | **Cheapest gate:** did anything change for 1–4 assets in the last 1/5/15 minutes? One flat-priced call returns `any_changed` plus per-asset `changed`, `dip_bucket` and `trigger_reason` (no prices). Stop when false; escalate only when true. |
-| `get_asset_delta` | $0.002 | **Polling trigger:** did this asset move or change dip bucket in the last 1/5/15 minutes? Escalate to levels only when `changed` is true. |
-| `get_solana_movers` | $0.01 | **Momentum check:** is anything moving abnormally right now? SOL on-chain momentum plus all 4 assets ranked by 1h-move z-score. |
+| `get_asset_delta` | $0.002 | **Polling trigger:** did this asset (SOL, BTC, ETH, LINK, XRP, DOGE or ADA) move or change dip bucket in the last 1/5/15 minutes? Escalate to levels only when `changed` is true. |
+| `get_solana_movers` | $0.01 | **Momentum check:** is anything moving abnormally right now? SOL on-chain momentum plus 7 assets (SOL, BTC, ETH, LINK, XRP, DOGE, ADA) ranked by 1h-move z-score. XRP, DOGE and ADA come from thinner BNB Chain pools (`market_depth: "thin"`). |
 | `get_onchain_fx` | $0.002 | **FX check:** what are EUR/USD and USD/JPY right now, even on a weekend, and are EURC and JPYC at their pegs before converting? On-chain EURC pools (Solana, Base) and JPYC pools (Ethereum, Polygon) vs the ECB rate. |
 | `get_btc_halving_cycle` | $0.02 | **Cycle context:** where is Bitcoin in its 4-year halving cycle (blocks, days, % progress)? |
 | `check_token_risk` | $0.002 | **Token check:** who can mint, freeze, seize, pause, block or upgrade this token, or charge transfer fees? Solana, Base, Ethereum, Polygon, Arbitrum. Does not check holder concentration or simulate a sale, and is not a safety guarantee. |
