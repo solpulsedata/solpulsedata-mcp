@@ -49,7 +49,7 @@ You need a **dedicated** hot wallet holding about $1 of USDC. You need no gas to
 { "mcpServers": { "solpulsedata": {
     "command": "npx", "args": ["-y", "solpulsedata-mcp"],
     "env": { "SOLPULSE_EVM_PRIVATE_KEY": "0xYOUR_DEDICATED_BASE_HOT_WALLET_KEY",
-             "SOLPULSE_MAX_USDC_PER_CALL": "0.01", "SOLPULSE_SESSION_BUDGET_USDC": "1.00" } } } }
+             "SOLPULSE_MAX_USDC_PER_CALL": "0.05", "SOLPULSE_SESSION_BUDGET_USDC": "1.00" } } } }
 ```
 
 Then ask: *"Use solpulsedata to check whether EURC is at its peg right now."* The MCP server pays in **Base** USDC only; to pay in **Solana** USDC, use the Python snippet below.
@@ -63,8 +63,8 @@ import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
 const client = new x402Client();
 registerExactEvmScheme(client, { signer: privateKeyToAccount(process.env.SOLPULSE_EVM_PRIVATE_KEY) });
-client.registerPolicy((_v, reqs) => reqs.filter((r) => r.network === "eip155:8453" && Number(r.amount) <= 10000 &&
-  String(r.payTo).toLowerCase() === "0x6fb695d8b0d318686726681d39d8d7303bac80f4"));      // SolPulseData only, <= $0.01
+client.registerPolicy((_v, reqs) => reqs.filter((r) => r.network === "eip155:8453" && Number(r.amount) <= 20000 &&
+  String(r.payTo).toLowerCase() === "0x6fb695d8b0d318686726681d39d8d7303bac80f4"));      // SolPulseData only, <= $0.02
 const payFetch = wrapFetchWithPayment(fetch, client);
 console.log(await (await payFetch("https://solpulsedata.duckdns.org/v1/solana-movers")).json());   // $0.01
 ```
@@ -80,14 +80,14 @@ from x402.mechanisms.svm import KeypairSigner, SOLANA_MAINNET_CAIP2
 from x402.mechanisms.svm.exact.register import register_exact_svm_client
 ours = lambda v, reqs: [r for r in reqs if r.pay_to == "EdW5Po6qGC3KxcAyugYHrBC891ctL54UMseWaqaLugV6"]  # pay SolPulseData only
 client = register_exact_svm_client(x402Client(), KeypairSigner.from_base58(os.environ["SOLANA_PAYER_KEY"]),
-                                   networks=SOLANA_MAINNET_CAIP2, policies=[ours, max_amount(10_000)])  # <= $0.01/call
+                                   networks=SOLANA_MAINNET_CAIP2, policies=[ours, max_amount(20_000)])  # <= $0.02/call
 async def main():
     async with wrapHttpxWithPayment(client, timeout=30) as http:
         print((await http.get("https://solpulsedata.duckdns.org/v1/onchain-fx")).json())   # $0.002
 asyncio.run(main())
 ```
 
-Every snippet pays only the SolPulseData payee and refuses any call above $0.01. You can see a route's price for free first: `curl -i https://solpulsedata.duckdns.org/v1/onchain-fx` returns `402` with the payment options and charges nothing.
+The Node and Python snippets pay only the SolPulseData payee and refuse any call above $0.02, the price of our most expensive route. The MCP config caps a call at $0.05. You can see a route's price for free first: `curl -i https://solpulsedata.duckdns.org/v1/onchain-fx` returns `402` with the payment options and charges nothing.
 
 ## What a call returns
 

@@ -4,3 +4,20 @@ node_modules/
 .env.*
 mcp-publisher.exe
 .mcpregistry_*
+
+# --- secrets: never commit (added 2026-12-07) ---
+.env
+.env.*
+!.env.example
+secrets/
+00_VAULT_SECRETS_MOVE_OFFLINE/
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*_vps
+x402_agent*
+*recovery_codes*
+*TOKEN*.txt
+*secret*.txt
+nohumans-listing-*.txt
