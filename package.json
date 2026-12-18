@@ -1,6 +1,6 @@
 {
   "name": "solpulsedata-mcp",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Live data for AI agents, paid per call from $0.001: crypto prices and gas fees ($0.001), did-anything-change checks ($0.002), token risk checks ($0.002) and a last check before signing a transaction ($0.01). 22 paid tools, plus 4 free local ones: address check, JSON repair, JSON diff, cron times. USDC via x402 on Base, with per-call and session spend caps.",
   "main": "index.mjs",
   "scripts": {
