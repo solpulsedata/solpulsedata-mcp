@@ -13,7 +13,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { z } from "zod";
 import { MAX_TEXT, checkAddress, compareJson, nextCronRuns, repairJson } from "./local_tools.mjs";
 
-const VERSION = "0.5.2";
+const VERSION = "0.5.3";
 const BASE_URL = (process.env.SOLPULSE_BASE_URL || "https://solpulsedata.duckdns.org").replace(/\/+$/, "");
 const NETWORK = "eip155:8453"; // Base mainnet
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";

@@ -23,7 +23,7 @@ const c = new Client({ name: "t027", version: "0" });
 await c.connect(t);
 let pass = 0; const ok = (m) => { pass++; console.log("PASS", m); };
 
-assert.equal(c.getServerVersion().version, "0.5.2"); ok("server version 0.5.2");
+assert.equal(c.getServerVersion().version, "0.5.3"); ok("server version 0.5.3");
 const { tools } = await c.listTools(); const by = Object.fromEntries(tools.map((x) => [x.name, x]));
 assert.equal(tools.length, 27); ok("27 tools");
 const sc = by.get_swap_cost; assert.ok(sc, "get_swap_cost exists"); ok("get_swap_cost registered");
