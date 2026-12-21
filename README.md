@@ -1,5 +1,7 @@
 # solpulsedata-mcp
 
+[![x402 check](https://solpulsedata.duckdns.org/badge?url=https%3A%2F%2Fsolpulsedata.duckdns.org%2Fv1%2Fprice)](https://solpulsedata.duckdns.org/badge/report?url=https%3A%2F%2Fsolpulsedata.duckdns.org%2Fv1%2Fprice)
+
 [![SolPulseData: one telemetry API, pay per call in USDC on Base, Solana, Polygon or Arbitrum](assets/promo_poster.png)](https://solpulsedata.duckdns.org/#promo)
 
 *4-second preview (click to watch on solpulsedata.duckdns.org). Pay per call in USDC over x402. Telemetry only, not advice.*
