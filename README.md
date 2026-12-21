@@ -301,6 +301,12 @@ The SOL price is read on-chain from Raydium V4 pool vaults. The other assets use
 - LLM guide: https://solpulsedata.duckdns.org/llms.txt
 - OpenAPI: https://solpulsedata.duckdns.org/openapi.json
 
+### Try it on Glama
+
+[![solpulsedata/solpulsedata-mcp MCP server](https://glama.ai/mcp/servers/solpulsedata/solpulsedata-mcp/badges/score.svg)](https://glama.ai/mcp/servers/solpulsedata/solpulsedata-mcp)
+
+On the [Glama listing](https://glama.ai/mcp/servers/solpulsedata/solpulsedata-mcp) you can browse the tools, check the quality score, and test the server online with [MCP Inspector](https://glama.ai/mcp/inspector) before installing it.
+
 MIT License.
 
 ## Examples
