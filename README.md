@@ -303,6 +303,15 @@ The SOL price is read on-chain from Raydium V4 pool vaults. The other assets use
 - LLM guide: https://solpulsedata.duckdns.org/llms.txt
 - OpenAPI: https://solpulsedata.duckdns.org/openapi.json
 
+## Support / Fund Bridge v6
+
+SolPulseData is independent and zero-VC. Direct non-custodial support (USDC / SOL / ETH) keeps the 25-route x402 API online and funds our in-house **Bridge v6 (Unreal Engine 5.8)** command center build:
+
+- **Solana (USDC / SOL):** `EdW5Po6qGC3KxcAyugYHrBC891ctL54UMseWaqaLugV6`
+- **Base / Polygon / Arbitrum (EVM · USDC / ETH):** `0x6FB695D8B0d318686726681d39D8D7303BAC80f4`
+
+*(Same public receiving addresses as `/.well-known/x402.json`. Voluntary support only — not a token sale or investment.)*
+
 ### Try it on Glama
 
 [![solpulsedata/solpulsedata-mcp MCP server](https://glama.ai/mcp/servers/solpulsedata/solpulsedata-mcp/badges/score.svg)](https://glama.ai/mcp/servers/solpulsedata/solpulsedata-mcp)
