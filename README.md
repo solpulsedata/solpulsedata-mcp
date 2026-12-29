@@ -37,7 +37,7 @@ Try them without any setup: add the server with no key, then ask *"check this ad
 
 ## Paid tools
 
-Each call is paid with [x402](https://x402.org) in USDC, at $0.001–$0.02 per call. The MCP server pays on Base; direct HTTP clients can pay on Solana, Base, Polygon or Arbitrum. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
+Each call is paid with [x402](https://x402.org) in USDC, at $0.001–$0.02 per call. The MCP server pays on Base; direct HTTP clients can pay on Solana, Base, Polygon or Arbitrum. All paid x402 v2 calls settle in USDC across Base, Solana, Polygon, and Arbitrum through the [PayAI](https://payai.network) facilitator (`https://facilitator.payai.network`) using the `exact` payment scheme. You don't need an account, an API key or a subscription. The data comes from [SolPulseData](https://solpulsedata.duckdns.org).
 
 It works as a **Pre-Trade Safety Gate**: before your agent executes a swap or a dip buy, it checks where price sits against the 72-candle floor, RSI-14 and SMA-200, for $0.002.
 
