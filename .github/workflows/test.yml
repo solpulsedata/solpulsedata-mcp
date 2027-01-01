@@ -33,5 +33,7 @@ jobs:
       - run: node test/test_040.mjs
       # 0.5.0: four free local tools (checked against reference vectors) and preflight_transaction, same local mock.
       - run: node test/test_050.mjs
+      # 0.5.4: LF-only shebang, Idempotency-Key + x-idempotency-replayed, free solpulse_policy & dipscan_proof tools.
+      - run: node test/test_054.mjs
       # Check-first polling loop against a local mock server.
       - run: node test/test_check_loop.mjs

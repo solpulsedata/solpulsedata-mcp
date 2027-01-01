@@ -6,7 +6,7 @@
 
 *4-second preview (click to watch on solpulsedata.duckdns.org). Pay per call in USDC over x402. Telemetry only, not advice.*
 
-MCP server that gives AI agents 22 pay-per-call data tools, plus four free ones that need no wallet.
+MCP server that gives AI agents 22 pay-per-call data tools (with automatic `24h` `Idempotency-Key` replay safety), plus free live policy/proof tools (`solpulse_policy`, `dipscan_proof`, `get_service_info`) and four free local tools that need no wallet.
 
 **Start with the cheap, everyday calls:**
 

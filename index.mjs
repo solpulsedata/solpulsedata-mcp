@@ -5,6 +5,7 @@
 // Four free tools run locally (local_tools.mjs) and never use the network or the wallet.
 // MIT License.
 
+import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { wrapFetchWithPayment, x402Client, decodePaymentResponseHeader } from "@x402/fetch";
@@ -13,7 +14,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { z } from "zod";
 import { MAX_TEXT, checkAddress, compareJson, nextCronRuns, repairJson } from "./local_tools.mjs";
 
-const VERSION = "0.5.3";
+const VERSION = "0.5.4";
 const BASE_URL = (process.env.SOLPULSE_BASE_URL || "https://solpulsedata.duckdns.org").replace(/\/+$/, "");
 const NETWORK = "eip155:8453"; // Base mainnet
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
@@ -67,11 +68,14 @@ if (PRIVATE_KEY) {
   paidFetch = wrapFetchWithPayment(fetch, client);
 }
 
-async function fetchWithTimeout(f, url) {
+async function fetchWithTimeout(f, url, extraHeaders = {}) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    return await f(url, { headers: { "User-Agent": `solpulsedata-mcp/${VERSION}`, Accept: "application/json" }, signal: ctrl.signal });
+    return await f(url, {
+      headers: { "User-Agent": `solpulsedata-mcp/${VERSION}`, Accept: "application/json", ...extraHeaders },
+      signal: ctrl.signal,
+    });
   } finally {
     clearTimeout(t);
   }
@@ -105,6 +109,11 @@ async function callPaid(path) {
     const base = body && Array.isArray(body.supported) ? body.supported.find((o) => o && o.network === NETWORK) : null;
     let price = null;
     try { price = base && base.amount_atomic ? fmtUsdc(BigInt(base.amount_atomic)) : null; } catch { price = null; }
+    let policyHeader = null;
+    const rawPolicy = res.headers.get("x-solpulsedata-policy");
+    if (rawPolicy) {
+      try { policyHeader = JSON.parse(rawPolicy); } catch { policyHeader = rawPolicy; }
+    }
     return result(
       {
         paid: false,
@@ -113,22 +122,24 @@ async function callPaid(path) {
           "This tool pays per call in USDC on Base via x402. Set SOLPULSE_EVM_PRIVATE_KEY to a funded Base wallet " +
           "(USDC only; no ETH needed for gas) to enable it. Nothing was charged.",
         setup: setupLines(price),
+        ...(policyHeader ? { policy: policyHeader } : {}),
         payment_options: body && body.supported ? body.supported : body,
       },
       true,
     );
   }
+  const idempotencyKey = randomUUID();
   let res;
   try {
-    res = await fetchWithTimeout(paidFetch, url);
+    res = await fetchWithTimeout(paidFetch, url, { "Idempotency-Key": idempotencyKey });
   } catch (err) {
-    return result({ paid: false, error: String(err && err.message ? err.message : err) }, true);
+    return result({ paid: false, idempotency_key: idempotencyKey, error: String(err && err.message ? err.message : err) }, true);
   }
   let body = null;
   const text = await res.text();
   try { body = JSON.parse(text); } catch { body = text; }
   if (!res.ok) {
-    return result({ paid: false, status: res.status, response: body }, true);
+    return result({ paid: false, status: res.status, idempotency_key: idempotencyKey, response: body }, true);
   }
   paidCalls += 1;
   const receipt = {};
@@ -139,9 +150,18 @@ async function callPaid(path) {
       Object.assign(receipt, { network: s.network, transaction: s.transaction, amount_usdc: s.amount ? fmtUsdc(BigInt(s.amount)) : undefined });
     } catch { /* receipt is informational only */ }
   }
+  const idempotencyReplayed =
+    res.headers.get("x-idempotency-replayed") === "true" || res.headers.get("x-idempotent-replay") === "true";
   return result({
     data: body,
-    payment: { ...receipt, session_spent_usdc: fmtUsdc(committedAtomic), session_budget_usdc: SESSION_BUDGET_USDC, paid_calls: paidCalls },
+    payment: {
+      ...receipt,
+      idempotency_key: idempotencyKey,
+      idempotency_replayed: idempotencyReplayed,
+      session_spent_usdc: fmtUsdc(committedAtomic),
+      session_budget_usdc: SESSION_BUDGET_USDC,
+      paid_calls: paidCalls,
+    },
   });
 }
 
@@ -679,12 +699,59 @@ server.registerTool(
 );
 
 server.registerTool(
+  "solpulse_policy",
+  {
+    title: "SolPulseData machine-readable pricing & idempotency policy (free)",
+    description:
+      "Free ($0 USDC). Fetches live GET /v1/policy so an agent can verify exact USDC prices, supported x402 rails, " +
+      "and 24h Idempotency-Key replay support before signing a payment. Optional route filter (e.g. /v1/dipscan).",
+    inputSchema: {
+      route: z.string().regex(/^\/v1\/[a-z0-9-]+$/).optional().describe("Optional paid route path, e.g. /v1/dipscan"),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async ({ route }) => {
+    const q = route ? `?${new URLSearchParams({ route })}` : "";
+    try {
+      const res = await fetchWithTimeout(fetch, `${BASE_URL}/v1/policy${q}`);
+      const body = await res.json();
+      if (!res.ok) return result({ ok: false, status: res.status, response: body }, true);
+      return result({ ok: true, policy: body });
+    } catch (err) {
+      return result({ ok: false, error: String(err && err.message ? err.message : err) }, true);
+    }
+  },
+);
+
+server.registerTool(
+  "dipscan_proof",
+  {
+    title: "Audited historical hit-rate proof for /v1/dipscan (free)",
+    description:
+      "Free ($0 USDC). Fetches live GET /v1/dipscan/proof — audited 4h hit-rate, median bps move, and signal count " +
+      "computed from live candle history so an agent can evaluate signal quality before paying $0.003 for /v1/dipscan.",
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async () => {
+    try {
+      const res = await fetchWithTimeout(fetch, `${BASE_URL}/v1/dipscan/proof`);
+      const body = await res.json();
+      if (!res.ok) return result({ ok: false, status: res.status, response: body }, true);
+      return result({ ok: true, proof: body });
+    } catch (err) {
+      return result({ ok: false, error: String(err && err.message ? err.message : err) }, true);
+    }
+  },
+);
+
+server.registerTool(
   "get_service_info",
   {
     title: "SolPulseData service info and prices (free)",
     description:
       "Free. Returns the service catalog, prices, tracked symbols, data warmup status, and this MCP server's wallet and " +
-      "spending limits. Call this first to check prices and whether paid tools are enabled. Everyday calls: get_crypto_price and " +
+      "spending limits. Call this first (or solpulse_policy / dipscan_proof) to check prices, 24h Idempotency-Key replay safety, and whether paid tools are enabled. Everyday calls: get_crypto_price and " +
       "compare_gas_fees ($0.001), check_assets_changed ($0.002), check_token_risk ($0.002, unfamiliar token). Market ladder: " +
       "check_assets_changed ($0.002) -> get_asset_delta ($0.002) -> get_crypto_levels ($0.002) / scan_crypto_dips ($0.003). " +
       "Before a swap: get_swap_cost ($0.002), or get_trade_brief ($0.01) for levels, momentum and cost together. Also: " +
@@ -708,6 +775,9 @@ server.registerTool(
         version: VERSION,
         base_url: BASE_URL,
         paid_tools_enabled: Boolean(paidFetch),
+        idempotency_key_enabled: true,
+        policy_endpoint: `${BASE_URL}/v1/policy`,
+        dipscan_proof_endpoint: `${BASE_URL}/v1/dipscan/proof`,
         ...(paidFetch ? {} : { setup: setupLines(null) }),
         wallet: walletAddress,
         network: NETWORK,

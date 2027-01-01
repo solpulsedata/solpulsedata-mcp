@@ -10,7 +10,7 @@ let pass = 0; const ok = (m) => { pass++; console.log("PASS", m); };
 const PKG = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../package.json", import.meta.url), "utf8")).version;
 assert.equal(c.getServerVersion().version, PKG); ok("server version == package.json " + PKG);
 const { tools } = await c.listTools(); const by = Object.fromEntries(tools.map((x) => [x.name, x]));
-assert.equal(tools.length, 27); ok("27 tools (22 paid routes, 4 free, service info): " + tools.map((x) => x.name).join(","));
+assert.equal(tools.length, 29); ok("29 tools (22 paid routes, 6 free, service info): " + tools.map((x) => x.name).join(","));
 const rest = JSON.stringify(tools.filter((x) => !["get_asset_delta", "get_solana_movers"].includes(x.name)));
 for (const coin of ["XRP", "DOGE", "ADA"]) { assert.ok(!rest.includes(coin), coin); for (const n of ["get_asset_delta", "get_solana_movers"]) assert.ok(by[n].description.includes(coin), n + coin); } ok("XRP/DOGE/ADA named in get_asset_delta and get_solana_movers only");
 const chk = by.check_assets_changed.inputSchema.properties.symbols;
