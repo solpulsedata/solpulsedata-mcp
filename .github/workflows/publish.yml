@@ -1,0 +1,135 @@
+# Zero-Login Automated Publishing for solpulsedata-mcp
+# Triggers automatically on any pushed v* tag (e.g. v0.5.5) or manual workflow_dispatch.
+#
+# Exact GitHub Repository Secrets (Settings -> Secrets and variables -> Actions -> Repository secrets):
+#   1. NPM_TOKEN         (REQUIRED) - npm granular access token with Read & Write publish permission for solpulsedata-mcp
+#   2. GH_RELEASE_TOKEN  (OPTIONAL) - GitHub PAT with contents:write only if repo rules block built-in GITHUB_TOKEN on releases
+#
+# Note: MCP Registry publishing uses native GitHub Actions OIDC (`mcp-publisher login github-oidc` with `id-token: write`)
+# for the `io.github.solpulsedata/*` namespace — zero interactive OAuth click and zero MCP secret required.
+name: publish
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to publish (e.g. v0.5.4); defaults to current ref"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Setup Node.js 22 with npm registry
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify LF-only shebang and run full test suite ($0.00 spend)
+        run: |
+          node -e 'const b = require("fs").readFileSync("index.mjs"); if (b.includes(Buffer.from("\r\n")) || !b.toString("utf8").startsWith("#!/usr/bin/env node\n")) { console.error("index.mjs must have LF-only shebang"); process.exit(1); }'
+          node test/test_025.mjs
+          node test/test_027.mjs
+          node test/test_028.mjs
+          node test/test_030.mjs
+          node test/test_040.mjs
+          node test/test_050.mjs
+          node test/test_054.mjs
+          node test/test_check_loop.mjs
+
+      - name: Verify tag matches package.json and server.json versions
+        id: ver
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          TAG="${INPUT_TAG:-$REF_NAME}"
+          VER="${TAG#v}"
+          node -e '
+            const fs = require("fs");
+            const want = process.argv[1];
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const srv = JSON.parse(fs.readFileSync("server.json", "utf8"));
+            const npmPkgVer = srv.packages && srv.packages[0] && srv.packages[0].version;
+            if (pkg.version !== want) throw new Error(`package.json ${pkg.version} != ${want}`);
+            if (srv.version !== want) throw new Error(`server.json ${srv.version} != ${want}`);
+            if (npmPkgVer !== want) throw new Error(`server.json packages[0].version ${npmPkgVer} != ${want}`);
+            console.log("Version verified:", want);
+          ' "$VER"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to npm (idempotent, provenance-enabled)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PKG_VER: ${{ steps.ver.outputs.version }}
+        run: |
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "::error::NPM_TOKEN secret is missing. Add NPM_TOKEN in GitHub Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          if npm view "solpulsedata-mcp@${PKG_VER}" version >/dev/null 2>&1; then
+            echo "solpulsedata-mcp@${PKG_VER} is already published on npm; skipping npm publish."
+          else
+            npm publish --provenance --access public
+          fi
+
+      - name: Wait for npm registry propagation
+        env:
+          PKG_VER: ${{ steps.ver.outputs.version }}
+        run: |
+          for i in $(seq 1 12); do
+            if curl -sf "https://registry.npmjs.org/solpulsedata-mcp/${PKG_VER}" >/dev/null; then
+              echo "npm registry visible for solpulsedata-mcp@${PKG_VER}"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Timed out waiting for solpulsedata-mcp@${PKG_VER} on npm registry"
+          exit 1
+
+      - name: Install official mcp-publisher binary
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" -o /tmp/mcp-publisher.tar.gz
+          tar -xzf /tmp/mcp-publisher.tar.gz -C /tmp mcp-publisher
+          chmod +x /tmp/mcp-publisher
+          /tmp/mcp-publisher --help >/dev/null
+
+      - name: Validate and publish to MCP Registry via GitHub Actions OIDC
+        run: |
+          /tmp/mcp-publisher validate
+          /tmp/mcp-publisher login github-oidc
+          /tmp/mcp-publisher publish
+
+      - name: Ensure GitHub Release exists for tag
+        env:
+          GH_TOKEN: ${{ secrets.GH_RELEASE_TOKEN || github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists."
+          else
+            gh release create "$TAG" --title "$TAG" --generate-notes --latest
+          fi
