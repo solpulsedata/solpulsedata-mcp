@@ -33,12 +33,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Node.js 22 with npm registry
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           registry-url: "https://registry.npmjs.org"
@@ -110,9 +110,13 @@ jobs:
           echo "::error::Timed out waiting for solpulsedata-mcp@${PKG_VER} on npm registry"
           exit 1
 
-      - name: Install official mcp-publisher binary
+      - name: Install official mcp-publisher binary (version + SHA-256 pinned)
+        env:
+          MCP_PUBLISHER_VERSION: "v1.8.66"
+          MCP_PUBLISHER_SHA256: "95ae0e02ec5894227f1fe639bd92d73d0c2e3a396a89f798274f1404c3d4faa0"
         run: |
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" -o /tmp/mcp-publisher.tar.gz
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" -o /tmp/mcp-publisher.tar.gz
+          echo "${MCP_PUBLISHER_SHA256}  /tmp/mcp-publisher.tar.gz" | sha256sum -c -
           tar -xzf /tmp/mcp-publisher.tar.gz -C /tmp mcp-publisher
           chmod +x /tmp/mcp-publisher
           /tmp/mcp-publisher --help >/dev/null
